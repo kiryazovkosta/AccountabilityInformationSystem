@@ -1,3 +1,4 @@
+using AccountabilityInformationSystem.Api.Shared.Services.Clocking;
 using AccountabilityInformationSystem.Api.Shared.Constants;
 using AccountabilityInformationSystem.Api.Shared.Extensions;
 using AccountabilityInformationSystem.Api.Middleware;
@@ -26,6 +27,7 @@ builder
     .AddWolverine();
 
 WebApplication app = builder.Build();
+app.UseBusinessClockForWarranties();
 app.WarnAboutUnsafeConnectionString(DatabasesConstants.ApplicationDatabase);
 
 // Rate limits (AIS-004) partition by client IP, so take it from the App Service front end first.

@@ -26,7 +26,17 @@ public sealed class WarrantyRecord : AuditableEntity, IEntity
     public StorageFile? BackImage { get; set; }
     public int Duration { get; set; }
     public DateOnly EndDate => PurchaseDate.AddMonths(Duration);
-    public WarrantyStatus Status => DateOnly.FromDateTime(DateTime.Today) <= EndDate ? WarrantyStatus.Active : WarrantyStatus.Deactive; 
+    public WarrantyStatus Status => StatusFor(EndDate, Today());
+
+    /// <summary>
+    /// Today's business date. Startup points it at the app's clock (Europe/Sofia by default);
+    /// the fallback is the UTC date, never the server's local date.
+    /// </summary>
+    public static Func<DateOnly> Today { get; set; } = () => DateOnly.FromDateTime(DateTime.UtcNow);
+
+    /// <summary>A warranty is active up to and including its end date.</summary>
+    public static WarrantyStatus StatusFor(DateOnly endDate, DateOnly today) =>
+        today <= endDate ? WarrantyStatus.Active : WarrantyStatus.Deactive;
 }
 
 public enum WarrantyStatus
