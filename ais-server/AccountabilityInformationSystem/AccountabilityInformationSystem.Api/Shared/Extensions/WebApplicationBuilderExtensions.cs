@@ -336,6 +336,8 @@ public static class WebApplicationBuilderExtensions
     public static WebApplicationBuilder AddCorsPolicy(this WebApplicationBuilder builder)
     {
         CorsOptions corsOptions = builder.Configuration.GetSection(CorsOptions.SectionName).Get<CorsOptions>()!;
+        // Also read by CsrfOriginValidationMiddleware: the same origins may send state-changing requests.
+        builder.Services.Configure<CorsOptions>(builder.Configuration.GetSection(CorsOptions.SectionName));
 
         builder.Services.AddCors(options =>
         {
