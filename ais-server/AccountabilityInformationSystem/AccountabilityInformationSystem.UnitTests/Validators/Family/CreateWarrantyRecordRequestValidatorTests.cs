@@ -266,4 +266,70 @@ public class CreateWarrantyRecordRequestValidatorTests
 
         return invalidFile;
     }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(EntitiesConstants.WarrantyRecord.DurationMaxMonths)]
+    public async Task Validate_ShouldAcceptDuration_WithinTheLimit(int duration)
+    {
+        CreateWarrantyRecordRequest request = new()
+        {
+            Duration = duration,
+            Model = "X-One",
+            PurchaseDate = new DateOnly(2026, 1, 1),
+            WarrantyBrandId = "wb_1"
+        };
+
+        ValidationResult result = await _validator.ValidateAsync(request, CancellationToken.None);
+
+        Assert.True(result.IsValid);
+    }
+
+    [Theory]
+    [InlineData(EntitiesConstants.WarrantyRecord.DurationMaxMonths + 1)]
+    [InlineData(2_000_000_000)]
+    [InlineData(int.MaxValue)]
+    public async Task Validate_ShouldRejectDuration_AboveTheLimit(int duration)
+    {
+        CreateWarrantyRecordRequest request = new()
+        {
+            Duration = duration,
+            Model = "X-One",
+            PurchaseDate = new DateOnly(2026, 1, 1),
+            WarrantyBrandId = "wb_1"
+        };
+
+        ValidationResult result = await _validator.ValidateAsync(request, CancellationToken.None);
+
+        Assert.Contains(result.Errors, error =>
+            error.PropertyName == nameof(CreateWarrantyRecordRequest.Duration) &&
+            error.ErrorMessage == $"Duration must not exceed {EntitiesConstants.WarrantyRecord.DurationMaxMonths} months.");
+    }
+
+    [Theory]
+    [InlineData(1899, 12, 31)]
+    [InlineData(3000, 1, 1)]
+    [InlineData(9999, 12, 1)]
+    public async Task Validate_ShouldRejectPurchaseDate_OutsideTheSupportedRange(int year, int month, int day)
+    {
+        CreateWarrantyRecordRequest request = new()
+        {
+            Duration = 12,
+            Model = "X-One",
+            PurchaseDate = new DateOnly(year, month, day),
+            WarrantyBrandId = "wb_1"
+        };
+
+        ValidationResult result = await _validator.ValidateAsync(request, CancellationToken.None);
+
+        Assert.Contains(nameof(CreateWarrantyRecordRequest.PurchaseDate), result.Errors.Select(error => error.PropertyName));
+    }
+
+    [Fact]
+    public void LongestDuration_FromTheLatestPurchaseDate_ShouldNotOverflow()
+    {
+        DateOnly end = EntitiesConstants.WarrantyRecord.PurchaseDateMax.AddMonths(EntitiesConstants.WarrantyRecord.DurationMaxMonths);
+
+        Assert.True(end > EntitiesConstants.WarrantyRecord.PurchaseDateMax);
+    }
 }
