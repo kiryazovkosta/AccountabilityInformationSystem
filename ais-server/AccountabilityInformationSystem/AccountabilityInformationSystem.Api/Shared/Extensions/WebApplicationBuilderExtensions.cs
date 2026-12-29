@@ -327,18 +327,7 @@ public static class WebApplicationBuilderExtensions
             })
             .AddJwtBearer(options =>
             {
-                options.TokenValidationParameters = new TokenValidationParameters
-                {
-                    ValidateIssuer = true, 
-                    ValidateAudience  = true,       
-                    ValidateLifetime = true, 
-                    ValidateIssuerSigningKey = true,
-
-                    ValidIssuer = jwtAuthOptions.Issuer,
-                    ValidAudience = jwtAuthOptions.Audience,
-                    IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtAuthOptions.Key)),
-                    NameClaimType = JwtRegisteredClaimNames.Name
-                };
+                options.TokenValidationParameters = AccessTokenValidation.CreateParameters(jwtAuthOptions);
 
                 options.Events = new JwtBearerEvents
                 {

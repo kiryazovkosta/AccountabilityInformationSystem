@@ -24,7 +24,7 @@ public sealed class TokenProvider(IOptions<JwtAuthOptions> options, TimeProvider
     private string GenerateAccessToken(AccessTokenRequest tokenRequest)
     {
         SymmetricSecurityKey securityKey = new(Encoding.UTF8.GetBytes(_jwtAuthOptions.Key));
-        SigningCredentials credentials = new(securityKey, SecurityAlgorithms.HmacSha512);
+        SigningCredentials credentials = new(securityKey, AccessTokenValidation.Algorithm);
 
         List<Claim> claims =
         [
