@@ -62,6 +62,12 @@ public static class EntitiesConstants
     {
         public const int ModelMaxLength = 512;
         public const int FileMaxLength = 1024;
+
+        /// <summary>Longest warranty accepted, in months (50 years). Larger values overflow EndDate (AIS-010).</summary>
+        public const int DurationMaxMonths = 600;
+
+        public static readonly DateOnly PurchaseDateMin = new(1900, 1, 1);
+        public static readonly DateOnly PurchaseDateMax = new(2999, 12, 31);
     }
 
     public sealed class WarrantyBrand
