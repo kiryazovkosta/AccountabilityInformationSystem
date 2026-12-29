@@ -244,8 +244,9 @@ public sealed class AuthController(
 
     private void SetTokensInsideCookies(AccessTokenResponse token, HttpContext context)
     {
-        SetAccessTokenCookie("accessToken", token.AccessToken, 30, context);
-        SetAccessTokenCookie("refreshToken", token.RefreshToken, 10080, context);
+        JwtAuthOptions jwt = context.RequestServices.GetRequiredService<IOptions<JwtAuthOptions>>().Value;
+        SetAccessTokenCookie("accessToken", token.AccessToken, (int)AuthCookieLifetimes.AccessToken(jwt).TotalMinutes, context);
+        SetAccessTokenCookie("refreshToken", token.RefreshToken, (int)AuthCookieLifetimes.RefreshToken(jwt).TotalMinutes, context);
     }
 
     private static void SetAccessTokenCookie(string name, string value, int minutesExpires, HttpContext context)
