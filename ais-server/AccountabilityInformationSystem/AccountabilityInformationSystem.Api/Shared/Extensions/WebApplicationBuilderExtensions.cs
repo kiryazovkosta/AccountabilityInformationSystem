@@ -28,7 +28,6 @@ using AccountabilityInformationSystem.Api.Shared.Constants;
 using AccountabilityInformationSystem.Api.Shared.Services.CurrentUserAccessing;
 using AccountabilityInformationSystem.Api.Shared.Services.DataProtecting;
 using AccountabilityInformationSystem.Api.Shared.Services.DataShaping;
-using AccountabilityInformationSystem.Api.Shared.Services.Encrypting;
 using AccountabilityInformationSystem.Api.Shared.Services.FileStoraging;
 using AccountabilityInformationSystem.Api.Shared.Services.Linking;
 using AccountabilityInformationSystem.Api.Shared.Services.Messaging;
@@ -250,8 +249,6 @@ public static class WebApplicationBuilderExtensions
         builder.Services.AddScoped<UserContext>();
         builder.Services.AddSingleton<CurrentUserAccessor>();
 
-        builder.Services.Configure<EncryptionOptions>(builder.Configuration.GetSection("Encryption"));
-        builder.Services.AddTransient<EncryptionService>();
 
         builder.Services.Configure<SeedingOptions>(builder.Configuration.GetSection(SeedingOptions.SectionName));
         builder.Services.AddHostedService<ApplicationSeedingService>();
