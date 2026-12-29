@@ -49,12 +49,15 @@ public sealed class AzureBlobFileStorage(
 
         TimeSpan lifetime = isPrivate
             ? TimeSpan.FromMinutes(_options.PrivateSasLifetimeMinutes)
-            : TimeSpan.FromDays(_options.PublicSasLifetimeDays);
+            : TimeSpan.FromHours(_options.PublicSasLifetimeHours);
 
         BlobSasBuilder? sas = new(BlobSasPermissions.Read, DateTimeOffset.UtcNow.Add(lifetime))
         {
             BlobContainerName = blobClient.BlobContainerName,
-            BlobName = blobClient.Name
+            BlobName = blobClient.Name,
+
+            // Real storage is https only; the local emulator uses http.
+            Protocol = blobClient.Uri.Scheme == Uri.UriSchemeHttps ? SasProtocol.Https : SasProtocol.HttpsAndHttp
         };
 
         return blobClient.GenerateSasUri(sas);
