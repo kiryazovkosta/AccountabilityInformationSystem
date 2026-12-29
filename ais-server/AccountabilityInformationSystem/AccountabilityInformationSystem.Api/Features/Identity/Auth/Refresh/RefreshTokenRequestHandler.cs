@@ -42,6 +42,14 @@ public class RefreshTokenRequestHandler(
                 ResultFailureType.Unauthorized);
         }
 
+        // AIS-011: a locked-out account cannot keep its session alive by refreshing.
+        if (await userManager.IsLockedOutAsync(storedToken.User))
+        {
+            return Result<AccessTokenResponse>.Failure(
+                new Error("Unauthorized", "Token expired or invalid."),
+                ResultFailureType.Unauthorized);
+        }
+
         IList<string> roles = await userManager.GetRolesAsync(storedToken.User);
         AccessTokenRequest accessTokenRequest = new(
             storedToken.User.Id,
