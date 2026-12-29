@@ -1,7 +1,7 @@
 import { environment } from '../../../environments/environment';
 
 // All API paths, relative to environment.apiBaseUrl.
-// csrfInterceptor sets withCredentials on every request, so services do not need to.
+// csrfInterceptor sets withCredentials on every API request, so services do not need to.
 export const Endpoints = {
   login: 'api/identity/auth/login',
   register: 'api/identity/auth/register',
