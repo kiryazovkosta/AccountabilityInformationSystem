@@ -14,6 +14,17 @@ public sealed class WarrantyRecordConfiguration : IEntityTypeConfiguration<Warra
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Id).HasMaxLength(EntitiesConstants.IdMaxLength);
 
+        builder.Property(e => e.OwnerId)
+            .HasMaxLength(EntitiesConstants.IdMaxLength)
+            .IsRequired(false);
+
+        builder.HasOne(e => e.Owner)
+            .WithMany()
+            .HasForeignKey(e => e.OwnerId)
+            .OnDelete(DeleteBehavior.NoAction);
+
+        builder.HasIndex(e => e.OwnerId);
+
         builder.Property(e => e.WarrantyBrandId)
             .HasMaxLength(EntitiesConstants.IdMaxLength)
             .IsRequired();

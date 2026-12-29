@@ -119,14 +119,20 @@ public sealed class DeleteWarrantyRecordTests(AisWithAutoEmailConfirmWebApplicat
         return storageFile.Id;
     }
 
+    // Records are private: seed them for the user that CreateAuthenticatedClientWithout2FaAsync signs in.
     private async Task<string> CreateWarrantyRecordAsync(string warrantyBrandId, string? receiptId = null)
     {
         using IServiceScope scope = factory.Services.CreateScope();
         ApplicationDbContext dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        string ownerId = await dbContext.Users
+            .Where(u => u.Username == "warehouseuser")
+            .Select(u => u.Id)
+            .SingleAsync(TestContext.Current.CancellationToken);
 
         WarrantyRecord warrantyRecord = new()
         {
             Id = $"wr_{Guid.NewGuid():N}",
+            OwnerId = ownerId,
             WarrantyBrandId = warrantyBrandId,
             Model = "WH01",
             PurchaseDate = DateOnly.FromDateTime(DateTime.Today),

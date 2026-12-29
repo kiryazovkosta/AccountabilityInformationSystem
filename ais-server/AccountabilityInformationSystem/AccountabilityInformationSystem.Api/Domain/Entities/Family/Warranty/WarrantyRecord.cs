@@ -1,11 +1,19 @@
 ﻿using AccountabilityInformationSystem.Api.Domain.Entities.Abstraction;
 using AccountabilityInformationSystem.Api.Domain.Entities.Common;
+using AccountabilityInformationSystem.Api.Domain.Entities.Identity;
 
 namespace AccountabilityInformationSystem.Api.Domain.Entities.Family.Warranty;
 
 public sealed class WarrantyRecord : AuditableEntity, IEntity
 {
     public string Id { get; set; }
+
+    /// <summary>
+    /// Id of the <see cref="User"/> who owns the record. Records are private: every query filters on it.
+    /// Null only for rows created before ownership existed whose creator could not be matched; nobody can see those.
+    /// </summary>
+    public string? OwnerId { get; set; }
+    public User? Owner { get; set; }
     public string WarrantyBrandId { get; set; }
     public WarrantyBrand WarrantyBrand { get; set; }
     public string Model { get; set; }
