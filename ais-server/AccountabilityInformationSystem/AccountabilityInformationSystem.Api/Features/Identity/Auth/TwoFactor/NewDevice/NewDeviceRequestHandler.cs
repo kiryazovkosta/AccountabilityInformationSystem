@@ -24,7 +24,7 @@ public sealed class NewDeviceRequestHandler(
         if (passwordCheck == CredentialCheckResult.LockedOut)
         {
             return Result<LoginUserResponse>.Failure(
-                new Error("ErrorCodes.LockedOut", AccountLockoutExtensions.LockedOutMessage),
+                new Error(ErrorCodes.LockedOut, AccountLockoutExtensions.LockedOutMessage),
                 ResultFailureType.Unauthorized);
         }
 
@@ -43,7 +43,7 @@ public sealed class NewDeviceRequestHandler(
             if (await userManager.RecordFailedAttemptAsync(identityUser) == CredentialCheckResult.LockedOut)
             {
                 return Result<LoginUserResponse>.Failure(
-                    new Error("ErrorCodes.LockedOut", AccountLockoutExtensions.LockedOutMessage),
+                    new Error(ErrorCodes.LockedOut, AccountLockoutExtensions.LockedOutMessage),
                     ResultFailureType.Unauthorized);
             }
 
@@ -66,6 +66,6 @@ public sealed class NewDeviceRequestHandler(
 
     private static Result<LoginUserResponse> InvalidCredentials() =>
         Result<LoginUserResponse>.Failure(
-            new Error("ErrorCodes.Unauthorized", InvalidCredentialsMessage),
+            new Error(ErrorCodes.InvalidCredentials, InvalidCredentialsMessage),
             ResultFailureType.Unauthorized);
 }

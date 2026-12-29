@@ -1,6 +1,5 @@
 ﻿using System.Diagnostics.CodeAnalysis;
 using AccountabilityInformationSystem.Api.Domain.Entities.Abstraction;
-using AccountabilityInformationSystem.Api.Shared.Models;
 
 namespace AccountabilityInformationSystem.Api.Features.ExciseNoms.Shared.GetAll;
 

@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using System.Dynamic;
 using AccountabilityInformationSystem.Api.Shared.Services.DataShaping;
 using Microsoft.Extensions.Time.Testing;

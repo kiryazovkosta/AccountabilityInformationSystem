@@ -1,6 +1,5 @@
 ﻿using AccountabilityInformationSystem.Api.Domain.Entities.Abstraction;
 using AccountabilityInformationSystem.Api.Domain.Entities.Identity;
-using AccountabilityInformationSystem.Api.Features.Identity.Auth.Login;
 using AccountabilityInformationSystem.Api.Features.Identity.Auth.Shared;
 using AccountabilityInformationSystem.Api.Infrastructure.Data;
 using AccountabilityInformationSystem.Api.Settings;
@@ -94,7 +93,7 @@ public partial class RefreshTokenRequestHandler(
 
     private static Result<AccessTokenResponse> Invalid() =>
         Result<AccessTokenResponse>.Failure(
-            new Error("Unauthorized", "Token expired or invalid."),
+            new Error(ErrorCodes.Unauthorized, "Token expired or invalid."),
             ResultFailureType.Unauthorized);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Rotated refresh token reused for user {UserId}; session revoked.")]

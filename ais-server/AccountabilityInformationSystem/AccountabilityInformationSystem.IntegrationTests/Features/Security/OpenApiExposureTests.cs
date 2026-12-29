@@ -1,7 +1,6 @@
 using System.Net;
 using AccountabilityInformationSystem.Api.Shared.Extensions;
 using AccountabilityInformationSystem.IntegrationTests.Infrastructure;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace AccountabilityInformationSystem.IntegrationTests.Features.Security;

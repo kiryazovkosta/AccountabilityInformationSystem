@@ -10,7 +10,6 @@ using AccountabilityInformationSystem.Api.Features.Flow.MeasurementPoints.GetAll
 using AccountabilityInformationSystem.Api.Features.Flow.MeasurementPoints.GetById;
 using AccountabilityInformationSystem.Api.Features.Flow.MeasurementPoints.Shared;
 using AccountabilityInformationSystem.Api.Features.Flow.MeasurementPoints.Update;
-using AccountabilityInformationSystem.Api.Infrastructure.Data;
 using AccountabilityInformationSystem.Api.Shared.Constants;
 using AccountabilityInformationSystem.Api.Shared.Extensions;
 using AccountabilityInformationSystem.Api.Shared.Models;

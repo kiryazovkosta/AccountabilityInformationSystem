@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
-using AccountabilityInformationSystem.Api.Features.ExciseNoms.Shared.CreateBatch;
 using AccountabilityInformationSystem.Api.Domain.Entities.Identity;
+using AccountabilityInformationSystem.Api.Features.ExciseNoms.Shared.CreateBatch;
 using AccountabilityInformationSystem.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.AspNetCore.Routing;

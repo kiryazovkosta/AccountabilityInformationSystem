@@ -1,4 +1,3 @@
-using System;
 using System.Net;
 using AccountabilityInformationSystem.Api.Domain.Entities.Family.Warranty;
 using AccountabilityInformationSystem.Api.Domain.Entities.Identity;

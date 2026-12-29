@@ -2,7 +2,6 @@ using System.ComponentModel.DataAnnotations;
 using AccountabilityInformationSystem.Api.Features.Identity.Auth.Shared;
 using AccountabilityInformationSystem.Api.Settings;
 using AccountabilityInformationSystem.Api.Shared.Services.Tokenizing;
-using Microsoft.Extensions.Options;
 
 namespace AccountabilityInformationSystem.UnitTests.Shared.Auth;
 

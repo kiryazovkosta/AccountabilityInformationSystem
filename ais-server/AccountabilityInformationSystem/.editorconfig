@@ -402,7 +402,7 @@ dotnet_diagnostic.cs8618.severity = none
 # IDE Code Analyzers rules
 
 # IDE0005: Remove unnecessary using directives
-dotnet_diagnostic.ide0005.severity = none
+dotnet_diagnostic.IDE0005.severity = suggestion
 
 # IDE0046: Convert to conditional expression
 dotnet_diagnostic.ide0046.severity = none

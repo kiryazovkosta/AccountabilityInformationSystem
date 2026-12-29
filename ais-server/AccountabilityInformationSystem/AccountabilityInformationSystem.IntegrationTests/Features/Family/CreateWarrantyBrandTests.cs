@@ -1,4 +1,3 @@
-using System;
 using System.Net;
 using AccountabilityInformationSystem.Api.Features.Family.WarrantyBrands.Create;
 using AccountabilityInformationSystem.IntegrationTests.Infrastructure;

@@ -1,7 +1,6 @@
 ﻿using System.Security.Cryptography;
 using AccountabilityInformationSystem.Api.Domain.Entities.Abstraction;
 using AccountabilityInformationSystem.Api.Features.Identity.Auth.Shared;
-using AccountabilityInformationSystem.Api.Features.Identity.Auth.TwoFactor.SetupTwoFactor;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 
@@ -73,6 +72,6 @@ public sealed class VerifyTwoFactorRequestHandler(
 
     private static Result<VerifyTwoFactorResponse> LockedOut() =>
         Result<VerifyTwoFactorResponse>.Failure(
-            new Error("ErrorCodes.LockedOut", AccountLockoutExtensions.LockedOutMessage),
+            new Error(ErrorCodes.LockedOut, AccountLockoutExtensions.LockedOutMessage),
             ResultFailureType.Unauthorized);
 }

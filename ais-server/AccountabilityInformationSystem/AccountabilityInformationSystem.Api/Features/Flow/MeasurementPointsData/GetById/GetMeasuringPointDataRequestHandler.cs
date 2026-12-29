@@ -5,7 +5,6 @@ using AccountabilityInformationSystem.Api.Infrastructure.Data;
 using AccountabilityInformationSystem.Api.Shared.Services.DataShaping;
 using Mapster;
 using Microsoft.EntityFrameworkCore;
-using static Microsoft.EntityFrameworkCore.DbLoggerCategory;
 
 namespace AccountabilityInformationSystem.Api.Features.Flow.MeasurementPointsData.GetById;
 
