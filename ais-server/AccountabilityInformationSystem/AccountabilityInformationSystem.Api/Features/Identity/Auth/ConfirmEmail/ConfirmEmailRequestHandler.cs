@@ -2,6 +2,7 @@
 using AccountabilityInformationSystem.Api.Domain.Entities.Abstraction;
 using AccountabilityInformationSystem.Api.Domain.Entities.Identity;
 using AccountabilityInformationSystem.Api.Features.Identity.Auth.Login;
+using AccountabilityInformationSystem.Api.Features.Identity.Auth.Shared;
 using AccountabilityInformationSystem.Api.Infrastructure.Data;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
@@ -44,7 +45,13 @@ public class ConfirmEmailRequestHandler(
                 ResultFailureType.NotFound);
         }
 
-        string code = Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(request.Code));
+        if (!IdentityCodes.TryDecode(request.Code, out string code))
+        {
+            return Result<ConfirmEmailResponse>.Failure(
+                new Error(IdentityCodes.InvalidTokenCode, IdentityCodes.InvalidTokenMessage),
+                ResultFailureType.BadRequest);
+        }
+
         IdentityResult identityResult = await userManager.ConfirmEmailAsync(identityUser, code);
         if (!identityResult.Succeeded)
         {

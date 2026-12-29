@@ -1,5 +1,6 @@
 using System.Text;
 using AccountabilityInformationSystem.Api.Domain.Entities.Abstraction;
+using AccountabilityInformationSystem.Api.Features.Identity.Auth.Shared;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.WebUtilities;
 
@@ -17,7 +18,13 @@ public sealed class ResetPasswordRequestHandler(UserManager<IdentityUser> userMa
                 ResultFailureType.BadRequest);
         }
 
-        string token = Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(request.Code));
+        if (!IdentityCodes.TryDecode(request.Code, out string token))
+        {
+            return Result.Failure(
+                new Error(IdentityCodes.InvalidTokenCode, IdentityCodes.InvalidTokenMessage),
+                ResultFailureType.BadRequest);
+        }
+
         IdentityResult result = await userManager.ResetPasswordAsync(identityUser, token, request.NewPassword);
         if (!result.Succeeded)
         {
