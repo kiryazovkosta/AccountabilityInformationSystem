@@ -51,9 +51,12 @@ public sealed class NewDeviceRequestHandler(
         }
 
         await userManager.ResetFailedAttemptsAsync(identityUser);
-        await userManager.SetTwoFactorEnabledAsync(identityUser, false);
 
-        string setupToken = _setupProtector.Protect(identityUser.Id, TimeSpan.FromMinutes(10));
+        // AIS-014: 2FA stays on. If the user stops before scanning the new key, a password alone still does not
+        // sign in, and nobody else can enrol an authenticator with a password-only login.
+        string setupToken = _setupProtector.Protect(
+            TwoFactorSetupTokens.ForReenrollment(identityUser.Id),
+            TimeSpan.FromMinutes(10));
         return Result<LoginUserResponse>.Success(
             new LoginUserResponse(RequiresTwoFactorSetup: true, SetupToken: setupToken),
             ResultSuccessType.Accepted);

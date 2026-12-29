@@ -1,5 +1,6 @@
 using AccountabilityInformationSystem.Api.Domain.Entities.Abstraction;
 using AccountabilityInformationSystem.Api.Features.Identity.Auth.Login;
+using AccountabilityInformationSystem.Api.Features.Identity.Auth.TwoFactor;
 using AccountabilityInformationSystem.Api.Features.Identity.Auth.TwoFactor.NewDevice;
 using AccountabilityInformationSystem.UnitTests.Fakes;
 using Microsoft.AspNetCore.DataProtection;
@@ -122,5 +123,38 @@ public sealed class NewDeviceRequestHandlerTests
         Assert.Equal(ResultSuccessType.Accepted, result.SuccessType);
         Assert.True(result.Value!.RequiresTwoFactorSetup);
         Assert.False(string.IsNullOrEmpty(result.Value.SetupToken));
+    }
+
+    [Fact]
+    public async Task Handle_ShouldKeepTwoFactorOn_AndIssueAReenrollmentToken()
+    {
+        // Arrange (AIS-014)
+        IdentityUser user = new("user1") { Id = "user-1", TwoFactorEnabled = true };
+        bool? twoFactorSetTo = null;
+        using FakeUserManager userManager = new()
+        {
+            FindByNameAsyncFunc = _ => Task.FromResult<IdentityUser?>(user),
+            CheckPasswordAsyncFunc = (_, _) => Task.FromResult(true),
+            RedeemTwoFactorRecoveryCodeAsyncFunc = (_, _) => Task.FromResult(IdentityResult.Success),
+            SetTwoFactorEnabledAsyncFunc = (_, enabled) =>
+            {
+                twoFactorSetTo = enabled;
+                return Task.FromResult(IdentityResult.Success);
+            }
+        };
+        NewDeviceRequestHandler handler = new(userManager, _dataProtectionProvider);
+
+        // Act
+        Result<LoginUserResponse> result = await handler.Handle(
+            new NewDeviceRequest { Username = "user1", Password = "correct", RecoveryCode = "valid-code" },
+            CancellationToken.None);
+
+        // Assert
+        Assert.True(result.IsSuccess);
+        Assert.Null(twoFactorSetTo);
+        string payload = _dataProtectionProvider.CreateProtector("TwoFactorSetupToken")
+            .ToTimeLimitedDataProtector()
+            .Unprotect(result.Value!.SetupToken!);
+        Assert.Equal(("user-1", true), TwoFactorSetupTokens.Parse(payload));
     }
 }
