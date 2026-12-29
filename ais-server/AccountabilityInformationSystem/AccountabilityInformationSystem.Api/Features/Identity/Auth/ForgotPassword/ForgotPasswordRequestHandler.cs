@@ -27,12 +27,9 @@ public sealed class ForgotPasswordRequestHandler(
             return Result.Success(ResultSuccessType.NoContent);
         }
 
-        Result emailResult = await passwordResetEmailService.SendResetEmailAsync(identityUser, user);
-        if (!emailResult.IsSuccess)
-        {
-            return emailResult;
-        }
-
+        // AIS-009: answer 204 whether or not the email went out, so the response never tells an attacker that the
+        // username exists. A delivery failure is logged by PasswordResetEmailService.
+        _ = await passwordResetEmailService.SendResetEmailAsync(identityUser, user);
         return Result.Success(ResultSuccessType.NoContent);
     }
 }
