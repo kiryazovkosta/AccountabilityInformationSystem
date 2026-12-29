@@ -58,7 +58,13 @@ jobs:
                 } >> "$GITHUB_ENV"
 
             - name: Test
-              run: dotnet test ${{ env.SOLUTION_PATH }} --configuration Release --no-restore --no-build --verbosity normal
+              run: dotnet test ${{ env.SOLUTION_PATH }} --configuration Release --no-restore --no-build --verbosity normal --collect "XPlat Code Coverage" --results-directory ./TestResults
+
+            # AIS-055: shown on the run's Summary page. For information only; it never fails the build.
+            - name: Coverage summary
+              if: always()
+              continue-on-error: true
+              run: find TestResults -name coverage.cobertura.xml -print0 | xargs -0 python3 -I "$GITHUB_WORKSPACE/.github/scripts/coverage_summary.py" "Server coverage" >> "$GITHUB_STEP_SUMMARY"
 
             - name: Publish
               run: dotnet publish ${{ env.API_PROJECT_PATH }} --configuration Release --no-restore --property:PublishDir=${{ env.PUBLISH_DIR }}
@@ -203,7 +209,12 @@ jobs:
               run: npm audit || true
 
             - name: Unit tests
-              run: npm run test:ci
+              run: npm run test:ci -- --coverage --coverage-reporters cobertura
+
+            - name: Coverage summary
+              if: always()
+              continue-on-error: true
+              run: find coverage -name "cobertura-coverage.xml" -print0 | xargs -0 python3 -I "$GITHUB_WORKSPACE/.github/scripts/coverage_summary.py" "Client coverage" >> "$GITHUB_STEP_SUMMARY"
 
             - name: Build
               run: npm run build
