@@ -17,7 +17,13 @@ public sealed class CreateExciseNomenclatureBatchRequestValidator<TCreateRequest
             .NotEmpty()
             .WithMessage("Entries list cannot be empty.");
 
+        RuleFor(x => x.Entries)
+            .Must(entries => entries is null || entries.Count <= CreateExciseNomenclatureBatchLimits.MaxEntries)
+            .WithMessage($"A batch can have at most {CreateExciseNomenclatureBatchLimits.MaxEntries} entries.");
+
+        // Do not spend time on the entries of a batch that is refused anyway.
         RuleForEach(x => x.Entries)
-            .SetValidator(entryValidator);
+            .SetValidator(entryValidator)
+            .When(x => x.Entries is { Count: <= CreateExciseNomenclatureBatchLimits.MaxEntries });
     }
 }
