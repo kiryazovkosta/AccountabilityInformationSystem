@@ -1,7 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable, signal, computed } from '@angular/core';
 import { Router } from '@angular/router';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { LoginUserRequest } from '../../auth/login/login-user.request';
 import { Observable, of } from 'rxjs';
 import { catchError, finalize, map, shareReplay, switchMap, tap } from 'rxjs/operators';
@@ -72,17 +71,6 @@ export class AuthService {
         this._currentUser()?.roles?.some(r => r.toLowerCase() === 'admin') ?? false
     );
 
-    private resendPayload = signal<ResendEmailConfirmationRequest | undefined>(undefined);
-
-    readonly resendEmailConfirmation = rxResource({
-        params: () => this.resendPayload(),
-        stream: ({ params }) =>
-            this.httpClient.get(
-                `${environment.apiBaseUrl}${Endpoints.resendConfirmationEmail}`,
-                { params: { email: params.email }, context: anonymousRequest() }
-            )
-    });
-
     register(request: RegisterUserRequest): Observable<boolean> {
         return this.httpClient.post(`${environment.apiBaseUrl}${Endpoints.register}`,
             request, { observe: 'response', context: inlineErrors(anonymousRequest()) })
@@ -98,8 +86,13 @@ export class AuthService {
         );
     }
 
-    resendEmail(request: ResendEmailConfirmationRequest) {
-        this.resendPayload.set(request);
+    /** AIS-019: POST with a JSON body; the server always answers 204, whether or not the account exists. */
+    resendEmail(request: ResendEmailConfirmationRequest): Observable<void> {
+        return this.httpClient.post<void>(
+            `${environment.apiBaseUrl}${Endpoints.resendConfirmationEmail}`,
+            request,
+            { context: anonymousRequest() }
+        );
     }
 
     setup2fa(setupToken: string): Observable<Setup2faResponse> {
