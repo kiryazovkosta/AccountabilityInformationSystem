@@ -8,6 +8,10 @@ namespace AccountabilityInformationSystem.Api.Features.Family.WarrantyRecords.Sh
 
 internal static class WarrantyRecordMappings
 {
+    /// <summary>The <see cref="WarrantyRecord.EndDate"/> formula, written for System.Linq.Dynamic.Core.</summary>
+    internal const string EndDateExpression =
+        nameof(WarrantyRecord.PurchaseDate) + ".AddMonths(" + nameof(WarrantyRecord.Duration) + ")";
+
     public static readonly SortMappingDefinition<WarrantyRecordListResponse, WarrantyRecord> SortMapping = new()
     {
         Mappings =
@@ -19,8 +23,12 @@ internal static class WarrantyRecordMappings
             new SortMapping(nameof(WarrantyRecordListResponse.FrontImageExists), nameof(WarrantyRecord.FrontImage)),
             new SortMapping(nameof(WarrantyRecordListResponse.BackImageExists), nameof(WarrantyRecord.BackImage)),
             new SortMapping(nameof(WarrantyRecordListResponse.Duration), nameof(WarrantyRecord.Duration)),
-            new SortMapping(nameof(WarrantyRecordListResponse.EndDate), nameof(WarrantyRecord.EndDate)),
-            new SortMapping(nameof(WarrantyRecordListResponse.Status), nameof(WarrantyRecord.Status))
+            // EndDate and Status are computed in C#, so EF cannot sort on them. Sort on the expression
+            // they come from instead: EF translates DateOnly.AddMonths to DATEADD(month, ...).
+            new SortMapping(nameof(WarrantyRecordListResponse.EndDate), EndDateExpression),
+            // Active (0) means EndDate is today or later, so sorting by EndDate descending puts every
+            // active record before every expired one: the same order as Status ascending.
+            new SortMapping(nameof(WarrantyRecordListResponse.Status), EndDateExpression, Reverse: true)
         ]
     };
 
