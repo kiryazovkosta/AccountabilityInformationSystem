@@ -40,3 +40,13 @@ dotnet run --project AccountabilityInformationSystem.Aspire.AppHost
 ```
 
 The console prints the Aspire dashboard login URL. In Development, emails are not delivered to real inboxes: they are caught by MailPit, which you can open from the **mailpit** resource in the dashboard.
+
+### First administrator
+
+The API creates an administrator at start-up when `Seeding:AdminEmail` and `Seeding:AdminPassword` are set and no user has that email. The password is not in the repository, so set it once with [user secrets](https://learn.microsoft.com/aspnet/core/security/app-secrets):
+
+```bash
+dotnet user-secrets set "Seeding:AdminPassword" "<a strong password>" --project AccountabilityInformationSystem.Api
+```
+
+It needs at least 8 characters with an uppercase letter, a lowercase letter, a digit and a symbol. In Azure use the App Service settings `Seeding__AdminEmail`, `Seeding__AdminUsername` and `Seeding__AdminPassword`, and remove the password again after the first start. When there is no administrator and these are empty, the API logs a warning.
