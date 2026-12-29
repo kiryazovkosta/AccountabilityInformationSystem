@@ -18,10 +18,10 @@ public sealed class VerifyTwoFactorRequestHandler(
     {
         _ = cancellationToken;
 
-        string userId = string.Empty;
+        string userId;
         try
         {
-            userId = _setupProtector.Unprotect(request.SetupToken);
+            (userId, _) = TwoFactorSetupTokens.Parse(_setupProtector.Unprotect(request.SetupToken));
         }
         catch(CryptographicException)
         {
