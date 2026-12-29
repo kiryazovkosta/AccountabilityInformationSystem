@@ -51,7 +51,7 @@ public sealed class ChangePasswordRequestHandler(
                     return LockedOut();
                 }
 
-                return Result.Failure(new Error("user", "2FA code is invalid!"), ResultFailureType.Unauthorized);
+                return Result.Failure(new Error("user", "The 2FA code is invalid or was already used. Wait for a new code and try again."), ResultFailureType.Unauthorized);
             }
         }
 
