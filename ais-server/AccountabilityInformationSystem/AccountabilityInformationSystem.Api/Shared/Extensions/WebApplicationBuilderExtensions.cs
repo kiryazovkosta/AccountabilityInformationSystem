@@ -115,8 +115,6 @@ public static class WebApplicationBuilderExtensions
             options.AddDocumentTransformer<BearerSecuritySchemeTransformer>();
         });
 
-        builder.Services.AddResponseCaching();
-
         builder.Services.AddAntiforgery(options =>
         {
             options.Cookie.Name = ".AspNetCore.Antiforgery.AIS";
