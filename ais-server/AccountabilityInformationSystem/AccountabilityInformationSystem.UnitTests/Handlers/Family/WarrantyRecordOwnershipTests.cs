@@ -15,6 +15,7 @@ using AccountabilityInformationSystem.Api.Shared.Services.UserContexting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Logging.Abstractions;
 using System.Dynamic;
 
 namespace AccountabilityInformationSystem.UnitTests.Handlers.Family;
@@ -110,7 +111,7 @@ public sealed class WarrantyRecordHandlersWithoutUserTests : IDisposable
     [Fact]
     public async Task Delete_ShouldReturnUnauthorized_WhenNoUserIsSignedIn()
     {
-        DeleteWarrantyRecordRequestHandler handler = new(_dbContext, _fileStorage, AnonymousUserContext());
+        DeleteWarrantyRecordRequestHandler handler = new(_dbContext, _fileStorage, AnonymousUserContext(), NullLogger<DeleteWarrantyRecordRequestHandler>.Instance);
 
         Result result = await handler.Handle(new DeleteWarrantyRecordRequest("wr_1"), CancellationToken.None);
 
@@ -121,7 +122,7 @@ public sealed class WarrantyRecordHandlersWithoutUserTests : IDisposable
     [Fact]
     public async Task Create_ShouldReturnUnauthorized_WhenNoUserIsSignedIn()
     {
-        CreateWarrantyRecordRequestHandler handler = new(_dbContext, AnonymousUserContext(), _fileStorage);
+        CreateWarrantyRecordRequestHandler handler = new(_dbContext, AnonymousUserContext(), _fileStorage, NullLogger<CreateWarrantyRecordRequestHandler>.Instance);
 
         Result<WarrantyRecordResponse> result = await handler.Handle(
             new CreateWarrantyRecordRequest
