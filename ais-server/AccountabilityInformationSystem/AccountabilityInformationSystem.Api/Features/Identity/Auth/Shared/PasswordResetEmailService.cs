@@ -10,10 +10,11 @@ using Microsoft.Extensions.Options;
 
 namespace AccountabilityInformationSystem.Api.Features.Identity.Auth.Shared;
 
-public sealed class PasswordResetEmailService(
+public sealed partial class PasswordResetEmailService(
     UserManager<IdentityUser> userManager,
     IEmailSender emailSender,
-    IOptions<FrontendOptions> frontendOptions)
+    IOptions<FrontendOptions> frontendOptions,
+    ILogger<PasswordResetEmailService> logger)
 {
     private readonly FrontendOptions _frontendOptions = frontendOptions.Value;
 
@@ -30,13 +31,20 @@ public sealed class PasswordResetEmailService(
         }
         catch (Exception ex)
         {
-            return Result.Failure(new Error("smtp", ex.ToString()), ResultFailureType.BadRequest);
+            // AIS-009: the exception (SMTP host, stack trace) goes to the log only, never to the client.
+            LogSendFailed(logger, ex, identityUser.Id);
+            return Result.Failure(
+                new Error(EmailDelivery.ErrorCode, EmailDelivery.FailedMessage),
+                ResultFailureType.InternalServerError);
         }
 
         return Result.Success();
     }
 
     /// <summary>Builds the HTML body with every user-supplied value HTML-encoded (AIS-008).</summary>
+    [LoggerMessage(Level = LogLevel.Error, Message = "Could not send the email for user {UserId}.")]
+    private static partial void LogSendFailed(ILogger logger, Exception exception, string userId);
+
     internal static string BuildMessage(string? firstName, string? username, string callbackUrl)
     {
         HtmlEncoder encoder = HtmlEncoder.Default;

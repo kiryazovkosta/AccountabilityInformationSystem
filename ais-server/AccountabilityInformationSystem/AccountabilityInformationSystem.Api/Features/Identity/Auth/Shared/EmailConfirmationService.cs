@@ -10,10 +10,11 @@ using Microsoft.Extensions.Options;
 
 namespace AccountabilityInformationSystem.Api.Features.Identity.Auth.Shared;
 
-public sealed class EmailConfirmationService(
+public sealed partial class EmailConfirmationService(
     UserManager<IdentityUser> userManager,
     IEmailSender emailSender,
-    IOptions<FrontendOptions> frontendOptions)
+    IOptions<FrontendOptions> frontendOptions,
+    ILogger<EmailConfirmationService> logger)
 {
     private readonly FrontendOptions _frontendOptions = frontendOptions.Value;
 
@@ -32,7 +33,11 @@ public sealed class EmailConfirmationService(
         }
         catch (Exception ex)
         {
-            return Result.Failure(new Error("smtp", ex.ToString()), ResultFailureType.BadRequest);
+            // AIS-009: the exception (SMTP host, stack trace) goes to the log only, never to the client.
+            LogSendFailed(logger, ex, identityUser.Id);
+            return Result.Failure(
+                new Error(EmailDelivery.ErrorCode, EmailDelivery.FailedMessage),
+                ResultFailureType.InternalServerError);
         }
 
         return Result.Success();
@@ -42,6 +47,9 @@ public sealed class EmailConfirmationService(
     /// Builds the HTML body. Every user-supplied value is HTML-encoded (AIS-008), so a name such as
     /// "&lt;a href=...&gt;" is shown as text instead of turning into a link in a real AIS email.
     /// </summary>
+    [LoggerMessage(Level = LogLevel.Error, Message = "Could not send the email for user {UserId}.")]
+    private static partial void LogSendFailed(ILogger logger, Exception exception, string userId);
+
     internal static string BuildMessage(string? firstName, string? username, string callbackUrl)
     {
         HtmlEncoder encoder = HtmlEncoder.Default;
