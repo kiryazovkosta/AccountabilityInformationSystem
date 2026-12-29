@@ -27,6 +27,9 @@ public sealed class HostFilteringTests(AisAuthWebApplicationFactory factory)
             builder.UseSetting("Jwt:Audience", "audience");
             builder.UseSetting("AzureStorage:PublicContainer", "public");
             builder.UseSetting("AzureStorage:PrivateContainer", "private");
+            builder.UseSetting(
+                "APPLICATIONINSIGHTS_CONNECTION_STRING",
+                "InstrumentationKey=00000000-0000-0000-0000-000000000000;IngestionEndpoint=https://localhost:1/;LiveEndpoint=https://localhost:1/");
         });
         using HttpRequestMessage request = new(HttpMethod.Get, "/api/warehouses");
         request.Headers.Host = host;
