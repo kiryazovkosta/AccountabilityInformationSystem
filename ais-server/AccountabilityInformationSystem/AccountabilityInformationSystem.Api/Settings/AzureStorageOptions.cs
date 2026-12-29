@@ -9,5 +9,11 @@ public sealed class AzureStorageOptions
     public required string PublicContainer { get; set; }
     public required string PrivateContainer { get; set; }
     public int PrivateSasLifetimeMinutes { get; set; }
-    public int PublicSasLifetimeDays { get; set; }
+
+    /// <summary>
+    /// AIS-041: links to product photos. A new link is made on every read, so it only has to outlive an open page.
+    /// Replaces PublicSasLifetimeDays (365); a value left under the old name in App Service is ignored.
+    /// </summary>
+    [Range(1, 168)]
+    public int PublicSasLifetimeHours { get; set; } = 24;
 }
