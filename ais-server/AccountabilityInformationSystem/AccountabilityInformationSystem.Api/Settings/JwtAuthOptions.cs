@@ -17,9 +17,9 @@ public sealed class JwtAuthOptions : IValidatableObject
     [Required(ErrorMessage = "Jwt:Key is missing.")]
     public required string Key { get; init; }
     [Range(1, int.MaxValue, ErrorMessage = "Jwt:ExpirationInMinutes must be at least 1.")]
-    public int ExpirationInMinutes { get; init; }
+    public int ExpirationInMinutes { get; init; } = 30;
     [Range(1, int.MaxValue, ErrorMessage = "Jwt:RefreshTokenExpirationDays must be at least 1.")]
-    public int RefreshTokenExpirationDays { get; init; }
+    public int RefreshTokenExpirationDays { get; init; } = 7;
 
     /// <summary>Absolute session limit: after this many days from sign-in the user must sign in again.</summary>
     [Range(1, int.MaxValue, ErrorMessage = "Jwt:RefreshTokenMaxLifetimeDays must be at least 1.")]

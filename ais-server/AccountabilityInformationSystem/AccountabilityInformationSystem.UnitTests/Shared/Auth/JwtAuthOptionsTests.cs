@@ -12,6 +12,16 @@ public class JwtAuthOptionsTests
     [Fact]
     public void GoodSettings_AreAccepted() => Assert.Empty(Validate(Options()));
 
+    /// <summary>An environment that never set the lifetimes must still start.</summary>
+    [Fact]
+    public void Lifetimes_HaveDefaults()
+    {
+        JwtAuthOptions options = new() { Issuer = "i", Audience = "a", Key = new string('k', 64) };
+
+        Assert.Empty(Validate(options));
+        Assert.Equal((30, 7), (options.ExpirationInMinutes, options.RefreshTokenExpirationDays));
+    }
+
     [Theory]
     [InlineData("", "a", 64, 30, 7, "Jwt:Issuer is missing.")]
     [InlineData("i", "", 64, 30, 7, "Jwt:Audience is missing.")]
