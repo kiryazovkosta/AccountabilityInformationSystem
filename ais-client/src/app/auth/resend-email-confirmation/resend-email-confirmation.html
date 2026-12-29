@@ -20,5 +20,12 @@
         }
     </button>
     </form>
+
+    @if (sent()) {
+    <div class="success-banner" role="status">
+      If an account with this email is waiting for confirmation, a new confirmation link is on its way.
+      Check your inbox and spam folder.
+    </div>
+    }
   </div>
 </div>

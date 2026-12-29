@@ -25,13 +25,24 @@ internal sealed class RegisterUserRequestValidator : AbstractValidator<RegisterU
             .NotEmpty()
             .WithMessage("First name is required.")
             .MaximumLength(EntitiesConstants.FirstNameMaxLength)
-            .WithMessage($"First name must not exceed {EntitiesConstants.FirstNameMaxLength} characters.");
+            .WithMessage($"First name must not exceed {EntitiesConstants.FirstNameMaxLength} characters.")
+            .Matches(EntitiesConstants.PersonNamePattern)
+            .WithMessage(PersonNameMessage("First name"));
+
+        RuleFor(x => x.MiddleName)
+            .MaximumLength(EntitiesConstants.MiddleNameMaxLength)
+            .WithMessage($"Middle name must not exceed {EntitiesConstants.MiddleNameMaxLength} characters.")
+            .Matches(EntitiesConstants.PersonNamePattern)
+            .WithMessage(PersonNameMessage("Middle name"))
+            .When(x => !string.IsNullOrEmpty(x.MiddleName));
 
         RuleFor(x => x.LastName)
             .NotEmpty()
             .WithMessage("Last name is required.")
             .MaximumLength(EntitiesConstants.LastNameMaxLength)
-            .WithMessage($"Last name must not exceed {EntitiesConstants.LastNameMaxLength} characters.");
+            .WithMessage($"Last name must not exceed {EntitiesConstants.LastNameMaxLength} characters.")
+            .Matches(EntitiesConstants.PersonNamePattern)
+            .WithMessage(PersonNameMessage("Last name"));
 
         RuleFor(x => x.Password)
             .NotEmpty()
@@ -45,4 +56,7 @@ internal sealed class RegisterUserRequestValidator : AbstractValidator<RegisterU
             .Equal(x => x.Password)
             .WithMessage("Passwords do not match.");
     }
+
+    private static string PersonNameMessage(string field) =>
+        $"{field} may only contain letters, spaces, hyphens, apostrophes and dots.";
 }

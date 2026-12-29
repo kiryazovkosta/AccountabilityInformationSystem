@@ -11,15 +11,18 @@ using Microsoft.EntityFrameworkCore.Storage;
 
 namespace AccountabilityInformationSystem.Api.Features.Identity.Auth.Register;
 
-public sealed class RegisterUserRequestHandler(
+public sealed partial class RegisterUserRequestHandler(
     ApplicationDbContext applicationDbContext,
     ApplicationIdentityDbContext identityDbContext,
     UserManager<IdentityUser> userManager,
-    EmailConfirmationService emailConfirmationService)
+    EmailConfirmationService emailConfirmationService,
+    ILogger<RegisterUserRequestHandler> logger)
 {
     public async Task<Result> Handle(RegisterUserRequest request, CancellationToken cancellationToken)
     {
-        Result? registerResult = 
+        // AIS-020: only database work runs inside the execution strategy, so a transient SQL retry never sends
+        // a second email, and the email is sent once the account really exists.
+        (Result Result, IdentityUser? IdentityUser, User? User) registration =
             await identityDbContext.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
         {
             await using IDbContextTransaction transaction = await identityDbContext.Database.BeginTransactionAsync(cancellationToken);
@@ -37,7 +40,7 @@ public sealed class RegisterUserRequestHandler(
             {
                 IReadOnlyList<Error> errors = [..identityResult.Errors
                     .Select(e => new Error(e.Code, e.Description))];
-                return Result.Failure(errors, ResultFailureType.BadRequest);
+                return (Result.Failure(errors, ResultFailureType.BadRequest), null, null);
             }
 
             identityResult = await userManager.AddToRoleAsync(identityUser, Role.Member);
@@ -45,7 +48,7 @@ public sealed class RegisterUserRequestHandler(
             {
                 IReadOnlyList<Error> errors = [..identityResult.Errors
                     .Select(e => new Error(e.Code, e.Description))] ;
-                return Result.Failure(errors, ResultFailureType.BadRequest);
+                return (Result.Failure(errors, ResultFailureType.BadRequest), null, null);
             }
 
             User user = request.Adapt<User>();
@@ -58,15 +61,25 @@ public sealed class RegisterUserRequestHandler(
 
             await transaction.CommitAsync(cancellationToken);
 
-            Result emailResult = await emailConfirmationService.SendConfirmationEmailAsync(identityUser, user);
-            if (!emailResult.IsSuccess)
-            {
-                return emailResult;
-            }
-
-            return Result.Success(ResultSuccessType.Created);
+            return (Result.Success(ResultSuccessType.Created), identityUser, user);
         });
 
-        return registerResult ?? Result.Failure(new Error("", "Unable to register user, please try again!"), ResultFailureType.BadRequest);
+        if (registration.Result.IsFailure || registration.IdentityUser is null || registration.User is null)
+        {
+            return registration.Result;
+        }
+
+        // The account exists now. If the email cannot be sent, the user can ask for a new one from the
+        // "Resend confirmation" page, so registration still answers 201.
+        Result emailResult = await emailConfirmationService.SendConfirmationEmailAsync(registration.IdentityUser, registration.User);
+        if (emailResult.IsFailure)
+        {
+            LogConfirmationEmailFailed(logger, registration.IdentityUser.Id);
+        }
+
+        return registration.Result;
     }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Registered user {UserId}, but the confirmation email could not be sent.")]
+    private static partial void LogConfirmationEmailFailed(ILogger logger, string userId);
 }

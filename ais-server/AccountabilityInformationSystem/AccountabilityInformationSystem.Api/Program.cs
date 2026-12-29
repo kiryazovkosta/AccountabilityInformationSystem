@@ -1,3 +1,4 @@
+using AccountabilityInformationSystem.Api.Shared.Constants;
 using AccountabilityInformationSystem.Api.Shared.Extensions;
 using AccountabilityInformationSystem.Api.Middleware;
 using AccountabilityInformationSystem.Api.Settings;
@@ -25,12 +26,17 @@ builder
     .AddWolverine();
 
 WebApplication app = builder.Build();
+app.WarnAboutUnsafeConnectionString(DatabasesConstants.ApplicationDatabase);
 
 // Rate limits (AIS-004) partition by client IP, so take it from the App Service front end first.
 app.UseClientAddressFromProxy();
 app.MapDefaultEndpoints();
-app.MapOpenApi();
-app.MapScalarApiReference();
+if (OpenApiExposure.IsEnabled(app.Configuration, app.Environment))
+{
+    app.MapOpenApi();
+    app.MapScalarApiReference();
+}
+
 if (app.Environment.IsDevelopment())
 {
     await app.ApplyMigrationAsync();
@@ -42,7 +48,6 @@ app.UseCors(CorsOptions.PolicyName);
 // CSRF (AIS-002): unsafe requests must come from the client's origin. Runs before authentication.
 app.UseMiddleware<CsrfOriginValidationMiddleware>();
 app.UseRateLimiter();
-app.UseResponseCaching();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseAntiforgery();

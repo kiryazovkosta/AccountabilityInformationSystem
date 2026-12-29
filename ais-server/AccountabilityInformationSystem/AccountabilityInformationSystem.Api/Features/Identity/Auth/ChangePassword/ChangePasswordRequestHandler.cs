@@ -2,6 +2,7 @@
 using AccountabilityInformationSystem.Api.Domain.Entities.Identity;
 using AccountabilityInformationSystem.Api.Features.Identity.Auth.Login;
 using AccountabilityInformationSystem.Api.Features.Identity.Auth.Shared;
+using AccountabilityInformationSystem.Api.Infrastructure.Data;
 using AccountabilityInformationSystem.Api.Shared.Services.UserContexting;
 using Microsoft.AspNetCore.Identity;
 
@@ -9,7 +10,8 @@ namespace AccountabilityInformationSystem.Api.Features.Identity.Auth.ChangePassw
 
 public sealed class ChangePasswordRequestHandler(
     UserContext userContext,
-    UserManager<IdentityUser> userManager)
+    UserManager<IdentityUser> userManager,
+    ApplicationIdentityDbContext identityDbContext)
 {
     public async Task<Result> Handle(ChangePasswordRequest request, CancellationToken cancellationToken)
     {
@@ -78,6 +80,9 @@ public sealed class ChangePasswordRequestHandler(
         }
 
         await userManager.ResetFailedAttemptsAsync(identityUser);
+
+        // AIS-011: other devices are signed out; the device that changed the password stays signed in.
+        await identityDbContext.RevokeRefreshTokensAsync(identityUser.Id, request.CurrentRefreshToken, cancellationToken);
         return Result.Success(ResultSuccessType.NoContent);
     }
 

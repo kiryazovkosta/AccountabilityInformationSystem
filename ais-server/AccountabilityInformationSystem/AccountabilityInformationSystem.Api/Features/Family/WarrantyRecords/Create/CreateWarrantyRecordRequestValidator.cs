@@ -18,7 +18,9 @@ internal sealed class CreateWarrantyRecordRequestValidator : AbstractValidator<C
             .WithMessage($"Model must not exceed {EntitiesConstants.WarrantyRecord.ModelMaxLength} characters.");
 
         RuleFor(x => x.PurchaseDate)
-            .NotEmpty();
+            .NotEmpty()
+            .InclusiveBetween(EntitiesConstants.WarrantyRecord.PurchaseDateMin, EntitiesConstants.WarrantyRecord.PurchaseDateMax)
+            .WithMessage($"Purchase date must be between {EntitiesConstants.WarrantyRecord.PurchaseDateMin:yyyy-MM-dd} and {EntitiesConstants.WarrantyRecord.PurchaseDateMax:yyyy-MM-dd}.");
 
         RuleFor(x => x.Receipt)
             .MaxFileSize(2 * 1024 * 1024)
@@ -37,6 +39,8 @@ internal sealed class CreateWarrantyRecordRequestValidator : AbstractValidator<C
 
         RuleFor(x => x.Duration)
             .GreaterThanOrEqualTo(1)
-            .WithMessage("Duration must be at least 1 month.");
+            .WithMessage("Duration must be at least 1 month.")
+            .LessThanOrEqualTo(EntitiesConstants.WarrantyRecord.DurationMaxMonths)
+            .WithMessage($"Duration must not exceed {EntitiesConstants.WarrantyRecord.DurationMaxMonths} months.");
     }
 }

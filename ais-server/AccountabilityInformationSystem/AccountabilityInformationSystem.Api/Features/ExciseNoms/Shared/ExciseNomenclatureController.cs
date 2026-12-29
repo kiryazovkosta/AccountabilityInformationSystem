@@ -16,7 +16,8 @@ using AccountabilityInformationSystem.Api.Features.ExciseNoms.Shared.Update;
 
 namespace AccountabilityInformationSystem.Api.Features.ExciseNoms.Shared;
 
-[ResponseCache(Duration = 120)]
+// AIS-017: signed-in data may be cached by the user's own browser only (Cache-Control: private), never by proxies.
+[ResponseCache(Duration = 120, Location = ResponseCacheLocation.Client)]
 [Authorize]
 [ApiController]
 [ApiVersion("1.0")]
