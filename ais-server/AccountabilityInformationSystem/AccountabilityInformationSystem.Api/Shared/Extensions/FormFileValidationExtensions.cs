@@ -1,4 +1,5 @@
-﻿using FluentValidation;
+﻿using AccountabilityInformationSystem.Api.Shared.Services.FileStoraging;
+using FluentValidation;
 
 namespace AccountabilityInformationSystem.Api.Shared.Extensions;
 
@@ -47,5 +48,29 @@ public static class FormFileValidationExtensions
                 return contentTypes.Contains(fileContentType);
             })
             .WithMessage($"Invalid content-type. Allowed content types are: {string.Join(", ", contentTypes)}");
+    }
+
+    /// <summary>
+    /// AIS-018: the bytes must really be one of the allowed types and must match the declared Content-Type,
+    /// so an HTML or script file renamed to .png is refused.
+    /// </summary>
+    public static IRuleBuilderOptions<T, IFormFile?> HasMatchingFileSignature<T>(
+        this IRuleBuilder<T, IFormFile?> ruleBuilder,
+        string[] contentTypes)
+    {
+        return ruleBuilder
+            .Must(file =>
+            {
+                if (file == null)
+                {
+                    return true;
+                }
+
+                string? detected = FileSignature.Detect(file);
+                return detected is not null
+                    && contentTypes.Contains(detected)
+                    && string.Equals(detected, file.ContentType, StringComparison.OrdinalIgnoreCase);
+            })
+            .WithMessage("The file content does not match its type. Upload a real JPEG, PNG or PDF file.");
     }
 }

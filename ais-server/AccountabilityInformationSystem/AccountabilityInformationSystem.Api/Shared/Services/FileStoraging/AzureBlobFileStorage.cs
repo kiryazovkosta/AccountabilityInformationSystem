@@ -27,11 +27,17 @@ public sealed class AzureBlobFileStorage(
     {
         BlobContainerClient bliobContainer = blobService.GetBlobContainerClient(ContainerFor(isPrivate));
 
-        string blobName = $"af_{Guid.CreateVersion7():N}{Path.GetExtension(fileName)}";
+        // AIS-018: the extension and headers follow the detected type. A PDF is always downloaded, never shown inline.
+        string extension = FileSignature.ExtensionFor(contentType);
+        string blobName = $"af_{Guid.CreateVersion7():N}{(extension.Length > 0 ? extension : Path.GetExtension(fileName))}";
         BlobClient blobClient = bliobContainer.GetBlobClient(blobName);
 
         await blobClient.UploadAsync(content,
-            new BlobHttpHeaders { ContentType = contentType },
+            new BlobHttpHeaders
+            {
+                ContentType = contentType,
+                ContentDisposition = contentType == FileSignature.Pdf ? "attachment" : null
+            },
             cancellationToken: cancellationToken);
 
         return blobName;
@@ -72,9 +78,10 @@ public sealed class AzureBlobFileStorage(
             return null;
         }
 
+        string contentType = FileSignature.Detect(file) ?? "application/octet-stream";
         await using Stream stream = file.OpenReadStream();
         string blobName = await UploadAsync(
-            stream, file.FileName, file.ContentType, isPrivate, cancellationToken);
+            stream, file.FileName, contentType, isPrivate, cancellationToken);
 
         return new StorageFile
         {
@@ -82,7 +89,7 @@ public sealed class AzureBlobFileStorage(
             BlobName = blobName,
             IsPrivate = isPrivate,
             OriginalFileName = file.FileName,
-            ContentType = file.ContentType,
+            ContentType = contentType,
             SizeBytes = file.Length,
             CreatedBy = username,
             CreatedAt = DateTime.UtcNow
