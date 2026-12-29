@@ -13,6 +13,24 @@ updates:
       # only together with an Angular upgrade, never on its own.
       - dependency-name: typescript
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
+  # AIS-023: .NET packages. Major versions are ignored so the API stays on .NET 10, which is what the
+  # App Service runs; move majors together with a runtime upgrade.
+  - package-ecosystem: nuget
+    directory: /ais-server/AccountabilityInformationSystem
+    schedule:
+      interval: weekly
+    groups:
+      microsoft:
+        patterns:
+          - "Microsoft.*"
+          - "System.*"
+      aspire:
+        patterns:
+          - "Aspire.*"
+          - "CommunityToolkit.Aspire.*"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
