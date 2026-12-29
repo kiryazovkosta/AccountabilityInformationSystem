@@ -55,7 +55,7 @@ public sealed class VerifyTwoFactorRequestHandler(
             }
 
             return Result<VerifyTwoFactorResponse>.Failure(
-                new Error("SetupToken", "Invalid authenticator code!"));
+                new Error("SetupToken", "The authenticator code is invalid or was already used. Wait for a new code and try again."));
         }
 
         await userManager.ResetFailedAttemptsAsync(identityUser);
