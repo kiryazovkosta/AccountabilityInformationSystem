@@ -20,7 +20,6 @@ export const Endpoints = {
   adminUsers: 'api/admin/users',
   warrantyRecords: 'api/family/warranty-records',
   warrantyBrands: 'api/family/warranty-brands',
-  ikunks: 'api/flow/ikunks',
 } as const;
 
 export function apiUrl(path: string, ...segments: string[]): string {
