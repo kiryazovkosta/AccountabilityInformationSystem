@@ -65,7 +65,7 @@ public sealed class EmailConfirmationRequiredTests(AisAuthWebApplicationFactory 
         // Assert
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         ProblemDetails? problem = await response.Content.ReadFromJsonAsync<ProblemDetails>(TestContext.Current.CancellationToken);
-        Assert.Equal("Invalid username or password!", problem!.Detail);
+        Assert.Equal(LoginUserRequestHandler.InvalidCredentialsMessage, problem!.Detail);
     }
 
     [Fact]
