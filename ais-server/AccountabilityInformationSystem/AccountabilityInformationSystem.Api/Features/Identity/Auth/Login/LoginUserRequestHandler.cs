@@ -24,6 +24,12 @@ public class LoginUserRequestHandler(
     public const string EmailNotConfirmedMessage =
         "Please confirm your email address before signing in. Check your inbox, or request a new confirmation email.";
 
+    /// <summary>
+    /// AIS-013: one answer for an unknown user, a wrong password, a missing code and a wrong code, so the
+    /// response never tells an attacker that the password was right.
+    /// </summary>
+    public const string InvalidCredentialsMessage = "Invalid username, password or authenticator code!";
+
     private readonly JwtAuthOptions _jwtAuthOptions = options.Value;
     private readonly ITimeLimitedDataProtector _setupProtector =
         dataProtectionProvider.CreateProtector("TwoFactorSetupToken").ToTimeLimitedDataProtector();
@@ -45,7 +51,7 @@ public class LoginUserRequestHandler(
         if (identityUser is null || passwordCheck != CredentialCheckResult.Succeeded)
         {
             return Result<LoginUserResponse>.Failure(
-                new Error("ErrorCodes.Unauthorized", "Invalid username or password!"),
+                new Error("ErrorCodes.Unauthorized", InvalidCredentialsMessage),
                 ResultFailureType.Unauthorized);
         }
 
@@ -82,14 +88,9 @@ public class LoginUserRequestHandler(
         // Handle 2FA validation when enabled — code must be provided in the same request
         if (identityUser.TwoFactorEnabled)
         {
-            if (string.IsNullOrWhiteSpace(request.Code))
-            {
-                return Result<LoginUserResponse>.Failure(
-                    new Error("ErrorCodes.Unauthorized", "Authenticator code is required!"),
-                    ResultFailureType.Unauthorized);
-            }
-
-            bool isValid = await userManager.VerifyTwoFactorTokenAsync(
+            // A missing code counts as a failed attempt too. Otherwise the lockout counter would move for a wrong
+            // password but not for a right one, and that difference would reveal the password.
+            bool isValid = !string.IsNullOrWhiteSpace(request.Code) && await userManager.VerifyTwoFactorTokenAsync(
                 identityUser,
                 userManager.Options.Tokens.AuthenticatorTokenProvider,
                 request.Code);
@@ -104,7 +105,7 @@ public class LoginUserRequestHandler(
                 }
 
                 return Result<LoginUserResponse>.Failure(
-                    new Error("ErrorCodes.Unauthorized", "Invalid authenticator code!"),
+                    new Error("ErrorCodes.Unauthorized", InvalidCredentialsMessage),
                     ResultFailureType.Unauthorized);
             }
         }
@@ -114,12 +115,14 @@ public class LoginUserRequestHandler(
         IEnumerable<string> roles = await userManager.GetRolesAsync(identityUser);
         AccessTokenRequest accessTokenRequest = new(identityUser.Id, identityUser.UserName ?? string.Empty, roles);
         AccessTokenResponse response = tokenProvider.Create(accessTokenRequest);
+        DateTime now = timeProvider.GetUtcNow().UtcDateTime;
         RefreshToken refreshToken = new()
         {
             Id = $"rt_{Guid.CreateVersion7()}",
             UserId = identityUser.Id,
             Token = RefreshTokenHasher.Hash(response.RefreshToken),
-            ExpiresAt = timeProvider.GetUtcNow().UtcDateTime.AddDays(_jwtAuthOptions.RefreshTokenExpirationDays)
+            SessionStartedAt = now,
+            ExpiresAt = RefreshTokenLifetime.NextExpiry(now, now, _jwtAuthOptions)
         };
 
         await identityDbContext.RefreshTokens.AddAsync(refreshToken, cancellationToken);

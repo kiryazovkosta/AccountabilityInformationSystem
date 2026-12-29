@@ -16,6 +16,13 @@ public static class EntitiesConstants
     public const int FirstNameMaxLength = 100;
     public const int MiddleNameMaxLength = 100;
     public const int LastNameMaxLength = 100;
+
+    /// <summary>
+    /// Letters of any alphabet (Latin, Cyrillic, ...) with spaces, hyphens, apostrophes and dots between them,
+    /// for example "Anna-Maria", "O'Brien" or "Иван". Keeps markup out of names that go into emails (AIS-008).
+    /// </summary>
+    public const string PersonNamePattern = @"^\p{L}[\p{L}\p{M}'’ .\-]*$";
+
     public const int ImageMaxLength = 2048;
     public const int UsernameMaxLength = 128;
     public const int SecretKey2FaMaxLength = 128;
@@ -62,6 +69,12 @@ public static class EntitiesConstants
     {
         public const int ModelMaxLength = 512;
         public const int FileMaxLength = 1024;
+
+        /// <summary>Longest warranty accepted, in months (50 years). Larger values overflow EndDate (AIS-010).</summary>
+        public const int DurationMaxMonths = 600;
+
+        public static readonly DateOnly PurchaseDateMin = new(1900, 1, 1);
+        public static readonly DateOnly PurchaseDateMax = new(2999, 12, 31);
     }
 
     public sealed class WarrantyBrand

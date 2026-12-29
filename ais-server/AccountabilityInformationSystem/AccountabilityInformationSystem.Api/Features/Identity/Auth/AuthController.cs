@@ -185,13 +185,15 @@ public sealed class AuthController(
         return result.ToActionResult();
     }
 
-    [HttpGet("resend-email-confirmation", Name = "ResendEmailConfirmationRoute")]
+    // AIS-019: POST with a JSON body, so the address does not end up in URL logs; always 204.
+    [HttpPost("resend-email-confirmation", Name = "ResendEmailConfirmationRoute")]
     [EnableRateLimiting(AuthRateLimiting.EmailPolicy)]
     [AllowAnonymous]
     [IgnoreAntiforgeryToken]
-    public async Task<IActionResult> ResendEmailConfirmation(string email, CancellationToken cancellationToken)
+    public async Task<IActionResult> ResendEmailConfirmation(
+        [FromBody] ResendEmailConfirmationRequest request,
+        CancellationToken cancellationToken)
     {
-        ResendEmailConfirmationRequest request = new(email);
         Result result = await bus.InvokeAsync<Result>(request, cancellationToken);
         return result.ToActionResult();
     }
@@ -205,7 +207,8 @@ public sealed class AuthController(
         CancellationToken cancellationToken)
     {
         await validator.ValidateAndThrowAsync(request, cancellationToken);
-        Result result = await bus.InvokeAsync<Result>(request, cancellationToken);
+        HttpContext.Request.Cookies.TryGetValue("refreshToken", out string? currentRefreshToken);
+        Result result = await bus.InvokeAsync<Result>(request with { CurrentRefreshToken = currentRefreshToken }, cancellationToken);
         return result.ToActionResult();
     }
 

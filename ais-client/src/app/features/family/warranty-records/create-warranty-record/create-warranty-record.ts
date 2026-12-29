@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { form, FormField, schema, FormRoot, required, FieldTree, min } from '@angular/forms/signals';
+import { form, FormField, schema, FormRoot, required, FieldTree, min, max } from '@angular/forms/signals';
 import { FormError } from '../../../../shared/form-error/form-error';
 import { HttpErrorService } from '../../../../core/http/http-error.service';
 import { WarrantyRecordsService } from '../services/warranty-records.service';
@@ -18,11 +18,15 @@ const initialState: CreateWarrantyRecordRequest = {
   backImage: undefined,
 };
 
-const createWarrantyRecordSchema = schema<CreateWarrantyRecordRequest>((path) => {
+/** Same limit as the API (AIS-010): 50 years. */
+export const MAX_DURATION_MONTHS = 600;
+
+export const createWarrantyRecordSchema = schema<CreateWarrantyRecordRequest>((path) => {
   required(path.warrantyBrandId, { message: 'Brand is required.' });
   required(path.model, { message: 'Model is required.' });
   required(path.purchaseDate, { message: 'Purchase date is required.' });
-  min(path.duration, 1, { message: 'Duration must be at least 1 month.' })
+  min(path.duration, 1, { message: 'Duration must be at least 1 month.' });
+  max(path.duration, MAX_DURATION_MONTHS, { message: `Duration must not exceed ${MAX_DURATION_MONTHS} months.` });
 });
 
 @Component({
