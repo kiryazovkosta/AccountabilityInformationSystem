@@ -114,12 +114,14 @@ public class LoginUserRequestHandler(
         IEnumerable<string> roles = await userManager.GetRolesAsync(identityUser);
         AccessTokenRequest accessTokenRequest = new(identityUser.Id, identityUser.UserName ?? string.Empty, roles);
         AccessTokenResponse response = tokenProvider.Create(accessTokenRequest);
+        DateTime now = timeProvider.GetUtcNow().UtcDateTime;
         RefreshToken refreshToken = new()
         {
             Id = $"rt_{Guid.CreateVersion7()}",
             UserId = identityUser.Id,
             Token = RefreshTokenHasher.Hash(response.RefreshToken),
-            ExpiresAt = timeProvider.GetUtcNow().UtcDateTime.AddDays(_jwtAuthOptions.RefreshTokenExpirationDays)
+            SessionStartedAt = now,
+            ExpiresAt = RefreshTokenLifetime.NextExpiry(now, now, _jwtAuthOptions)
         };
 
         await identityDbContext.RefreshTokens.AddAsync(refreshToken, cancellationToken);
