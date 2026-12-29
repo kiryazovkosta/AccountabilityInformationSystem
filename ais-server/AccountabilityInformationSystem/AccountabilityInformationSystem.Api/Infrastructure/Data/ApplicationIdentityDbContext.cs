@@ -1,14 +1,21 @@
 using AccountabilityInformationSystem.Api.Shared.Constants;
 using AccountabilityInformationSystem.Api.Domain.Entities.Identity;
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace AccountabilityInformationSystem.Api.Infrastructure.Data;
 
 public sealed class ApplicationIdentityDbContext(DbContextOptions<ApplicationIdentityDbContext> options)
-    : IdentityDbContext(options)
+    : IdentityDbContext(options), IDataProtectionKeyContext
 {
     public DbSet<RefreshToken> RefreshTokens { get; set; }
+
+    /// <summary>
+    /// ASP.NET Core data protection key ring (AIS-007). The keys encrypt the stored authenticator secrets,
+    /// so they live in the database next to them instead of on the App Service file system.
+    /// </summary>
+    public DbSet<DataProtectionKey> DataProtectionKeys { get; set; }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

@@ -18,12 +18,12 @@ namespace AccountabilityInformationSystem.Api.Infrastructure.Migrations.Identity
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("identity")
-                .HasAnnotation("ProductVersion", "10.0.0-rc.2.25502.107")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("AccountabilityInformationSystem.Api.Entities.Identity.RefreshToken", b =>
+            modelBuilder.Entity("AccountabilityInformationSystem.Api.Domain.Entities.Identity.RefreshToken", b =>
                 {
                     b.Property<string>("Id")
                         .HasMaxLength(50)
@@ -50,6 +50,25 @@ namespace AccountabilityInformationSystem.Api.Infrastructure.Migrations.Identity
                     b.HasIndex("UserId");
 
                     b.ToTable("RefreshTokens", "identity");
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("FriendlyName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Xml")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("DataProtectionKeys", "identity");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
@@ -250,7 +269,7 @@ namespace AccountabilityInformationSystem.Api.Infrastructure.Migrations.Identity
                     b.ToTable("AspNetUserTokens", "identity");
                 });
 
-            modelBuilder.Entity("AccountabilityInformationSystem.Api.Entities.Identity.RefreshToken", b =>
+            modelBuilder.Entity("AccountabilityInformationSystem.Api.Domain.Entities.Identity.RefreshToken", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", "User")
                         .WithMany()
