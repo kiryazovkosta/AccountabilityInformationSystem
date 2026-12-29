@@ -156,6 +156,9 @@ namespace AccountabilityInformationSystem.Api.Infrastructure.Migrations.Applicat
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Code")
+                        .IsUnique();
+
                     b.ToTable("BrandNames", "excise");
                 });
 
@@ -200,6 +203,9 @@ namespace AccountabilityInformationSystem.Api.Infrastructure.Migrations.Applicat
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Code")
+                        .IsUnique();
+
                     b.ToTable("CnCodes", "excise");
                 });
 
@@ -232,6 +238,9 @@ namespace AccountabilityInformationSystem.Api.Infrastructure.Migrations.Applicat
                         .HasColumnType("nvarchar(200)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
 
                     b.ToTable("WarrantyBrands", "family");
                 });
