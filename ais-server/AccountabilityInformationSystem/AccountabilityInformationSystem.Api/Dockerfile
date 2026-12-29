@@ -21,4 +21,6 @@ RUN dotnet publish "./AccountabilityInformationSystem.Api.csproj" -c $BUILD_CONF
 FROM base AS final
 WORKDIR /app
 COPY --from=publish /app/publish .
+# Run as the unprivileged "app" user that the .NET images include (AIS-043). Port 8080 needs no root.
+USER $APP_UID
 ENTRYPOINT ["dotnet", "AccountabilityInformationSystem.Api.dll"]
