@@ -2,7 +2,6 @@ using System.Net;
 using System.Net.Http.Json;
 using AccountabilityInformationSystem.Api.Features.Identity.Auth.ForgotPassword;
 using AccountabilityInformationSystem.Api.Features.Identity.Auth.Register;
-using AccountabilityInformationSystem.Api.Features.Identity.Auth.Shared;
 using AccountabilityInformationSystem.IntegrationTests.Infrastructure;
 using AccountabilityInformationSystem.IntegrationTests.Infrastructure.Stubs;
 

@@ -1,7 +1,6 @@
 using AccountabilityInformationSystem.Api.Domain.Entities.Family.Warranty;
 using AccountabilityInformationSystem.Api.Shared.Services.Mapping;
 using Mapster;
-using Microsoft.AspNetCore.Http;
 
 namespace AccountabilityInformationSystem.Api.Features.Family.WarrantyRecords.Create;
 

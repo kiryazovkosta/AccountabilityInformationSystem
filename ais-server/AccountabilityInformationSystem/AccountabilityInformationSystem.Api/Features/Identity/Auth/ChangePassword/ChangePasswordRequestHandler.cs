@@ -1,6 +1,5 @@
 ﻿using AccountabilityInformationSystem.Api.Domain.Entities.Abstraction;
 using AccountabilityInformationSystem.Api.Domain.Entities.Identity;
-using AccountabilityInformationSystem.Api.Features.Identity.Auth.Login;
 using AccountabilityInformationSystem.Api.Features.Identity.Auth.Shared;
 using AccountabilityInformationSystem.Api.Infrastructure.Data;
 using AccountabilityInformationSystem.Api.Shared.Services.UserContexting;
@@ -88,6 +87,6 @@ public sealed class ChangePasswordRequestHandler(
 
     private static Result LockedOut() =>
         Result.Failure(
-            new Error("ErrorCodes.LockedOut", AccountLockoutExtensions.LockedOutMessage),
+            new Error(ErrorCodes.LockedOut, AccountLockoutExtensions.LockedOutMessage),
             ResultFailureType.Unauthorized);
 }

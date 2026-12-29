@@ -16,7 +16,7 @@ public sealed class GetCurrentUserRequestHandler(
         if (user is null)
         {
             return Result<UserResponse>.Failure(
-                new Error("Unauthorized", "Unauthorized"),
+                new Error(ErrorCodes.Unauthorized, "Unauthorized"),
                 ResultFailureType.Unauthorized);
         }
 

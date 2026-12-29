@@ -9,7 +9,6 @@ using AccountabilityInformationSystem.Api.Shared.Services.DataShaping;
 using AccountabilityInformationSystem.Api.Shared.Services.Sorting;
 using Mapster;
 using Microsoft.EntityFrameworkCore;
-using static Microsoft.EntityFrameworkCore.DbLoggerCategory;
 
 namespace AccountabilityInformationSystem.Api.Features.ProductTypes.GetAll;
 

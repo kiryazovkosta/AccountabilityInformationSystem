@@ -1,9 +1,7 @@
-using System.Text;
 using AccountabilityInformationSystem.Api.Domain.Entities.Abstraction;
 using AccountabilityInformationSystem.Api.Features.Identity.Auth.Shared;
 using AccountabilityInformationSystem.Api.Infrastructure.Data;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.WebUtilities;
 
 namespace AccountabilityInformationSystem.Api.Features.Identity.Auth.ResetPassword;
 
@@ -24,7 +22,7 @@ public sealed class ResetPasswordRequestHandler(
         if (!IdentityCodes.TryDecode(request.Code, out string token))
         {
             return Result.Failure(
-                new Error(IdentityCodes.InvalidTokenCode, IdentityCodes.InvalidTokenMessage),
+                new Error(ErrorCodes.InvalidToken, IdentityCodes.InvalidTokenMessage),
                 ResultFailureType.BadRequest);
         }
 

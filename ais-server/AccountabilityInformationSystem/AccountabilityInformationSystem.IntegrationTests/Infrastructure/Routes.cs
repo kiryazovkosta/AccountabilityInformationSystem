@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-
-namespace AccountabilityInformationSystem.IntegrationTests.Infrastructure;
+﻿namespace AccountabilityInformationSystem.IntegrationTests.Infrastructure;
 
 public static class Routes
 {

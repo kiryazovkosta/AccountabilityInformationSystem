@@ -1,3 +1,4 @@
+using System.Dynamic;
 using AccountabilityInformationSystem.Api.Domain.Entities.Abstraction;
 using AccountabilityInformationSystem.Api.Domain.Entities.Common;
 using AccountabilityInformationSystem.Api.Domain.Entities.Family.Warranty;
@@ -16,7 +17,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging.Abstractions;
-using System.Dynamic;
 
 namespace AccountabilityInformationSystem.UnitTests.Handlers.Family;
 

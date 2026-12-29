@@ -2,7 +2,6 @@ using System.Net;
 using System.Net.Http.Json;
 using AccountabilityInformationSystem.Api.Features.Identity.Auth.ChangePassword;
 using AccountabilityInformationSystem.Api.Features.Identity.Auth.Login;
-using AccountabilityInformationSystem.Api.Features.Identity.Auth.Register;
 using AccountabilityInformationSystem.IntegrationTests.Infrastructure;
 
 namespace AccountabilityInformationSystem.IntegrationTests.Features.Identity.Auth;

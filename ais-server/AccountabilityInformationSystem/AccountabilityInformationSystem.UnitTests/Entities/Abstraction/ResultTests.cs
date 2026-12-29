@@ -1,5 +1,4 @@
 ﻿using AccountabilityInformationSystem.Api.Domain.Entities.Abstraction;
-using System.Collections.Generic;
 
 namespace AccountabilityInformationSystem.UnitTests.Entities.Abstraction;
 

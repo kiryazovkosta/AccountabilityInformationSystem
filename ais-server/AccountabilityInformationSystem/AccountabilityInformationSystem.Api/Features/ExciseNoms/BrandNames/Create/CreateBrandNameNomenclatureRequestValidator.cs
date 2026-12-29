@@ -1,5 +1,5 @@
-using AccountabilityInformationSystem.Api.Shared.Constants;
 using AccountabilityInformationSystem.Api.Features.ExciseNoms.Shared.Create;
+using AccountabilityInformationSystem.Api.Shared.Constants;
 using FluentValidation;
 
 namespace AccountabilityInformationSystem.Api.Features.ExciseNoms.BrandNames.Create;

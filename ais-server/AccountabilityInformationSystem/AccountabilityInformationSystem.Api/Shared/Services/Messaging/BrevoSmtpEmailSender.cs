@@ -1,5 +1,4 @@
-﻿using System.Data.Common;
-using AccountabilityInformationSystem.Api.Settings;
+﻿using AccountabilityInformationSystem.Api.Settings;
 using MailKit.Net.Smtp;
 using MailKit.Security;
 using Microsoft.AspNetCore.Identity.UI.Services;

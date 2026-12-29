@@ -1,4 +1,3 @@
-using System;
 using System.Net;
 using System.Net.Http.Json;
 using AccountabilityInformationSystem.Api.Domain.Entities.Identity;

@@ -1,13 +1,13 @@
-using AccountabilityInformationSystem.Api.Shared.Services.Clocking;
-using AccountabilityInformationSystem.Api.Shared.Constants;
-using AccountabilityInformationSystem.Api.Shared.Extensions;
 using AccountabilityInformationSystem.Api.Middleware;
 using AccountabilityInformationSystem.Api.Settings;
+using AccountabilityInformationSystem.Api.Shared.Constants;
+using AccountabilityInformationSystem.Api.Shared.Extensions;
 using AccountabilityInformationSystem.Api.Shared.RateLimiting;
+using AccountabilityInformationSystem.Api.Shared.Services.Clocking;
+using AccountabilityInformationSystem.Aspire.ServiceDefaults;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 using Wolverine;
-using AccountabilityInformationSystem.Aspire.ServiceDefaults;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 

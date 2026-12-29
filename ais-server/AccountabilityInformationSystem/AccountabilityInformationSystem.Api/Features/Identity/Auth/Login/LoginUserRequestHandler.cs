@@ -20,7 +20,6 @@ public class LoginUserRequestHandler(
     IDataProtectionProvider dataProtectionProvider,
     TimeProvider timeProvider)
 {
-    public const string EmailNotConfirmedCode = "ErrorCodes.EmailNotConfirmed";
     public const string EmailNotConfirmedMessage =
         "Please confirm your email address before signing in. Check your inbox, or request a new confirmation email.";
 
@@ -45,14 +44,14 @@ public class LoginUserRequestHandler(
         if (passwordCheck == CredentialCheckResult.LockedOut)
         {
             return Result<LoginUserResponse>.Failure(
-                new Error("ErrorCodes.LockedOut", AccountLockoutExtensions.LockedOutMessage),
+                new Error(ErrorCodes.LockedOut, AccountLockoutExtensions.LockedOutMessage),
                 ResultFailureType.Unauthorized);
         }
 
         if (identityUser is null || passwordCheck != CredentialCheckResult.Succeeded)
         {
             return Result<LoginUserResponse>.Failure(
-                new Error("ErrorCodes.Unauthorized", InvalidCredentialsMessage),
+                new Error(ErrorCodes.InvalidCredentials, InvalidCredentialsMessage),
                 ResultFailureType.Unauthorized);
         }
 
@@ -61,7 +60,7 @@ public class LoginUserRequestHandler(
         if (userManager.Options.SignIn.RequireConfirmedEmail && !await userManager.IsEmailConfirmedAsync(identityUser))
         {
             return Result<LoginUserResponse>.Failure(
-                new Error(EmailNotConfirmedCode, EmailNotConfirmedMessage),
+                new Error(ErrorCodes.EmailNotConfirmed, EmailNotConfirmedMessage),
                 ResultFailureType.Forbidden);
         }
 
@@ -75,7 +74,7 @@ public class LoginUserRequestHandler(
                 if (!await userManager.IsEmailConfirmedAsync(identityUser))
                 {
                     return Result<LoginUserResponse>.Failure(
-                        new Error("ErrorCodes.Forbidden", "Email must be confirmed before setting up two-factor authentication."),
+                        new Error(ErrorCodes.Forbidden, "Email must be confirmed before setting up two-factor authentication."),
                         ResultFailureType.Forbidden);
                 }
 
@@ -101,12 +100,12 @@ public class LoginUserRequestHandler(
                 if (await userManager.RecordFailedAttemptAsync(identityUser) == CredentialCheckResult.LockedOut)
                 {
                     return Result<LoginUserResponse>.Failure(
-                        new Error("ErrorCodes.LockedOut", AccountLockoutExtensions.LockedOutMessage),
+                        new Error(ErrorCodes.LockedOut, AccountLockoutExtensions.LockedOutMessage),
                         ResultFailureType.Unauthorized);
                 }
 
                 return Result<LoginUserResponse>.Failure(
-                    new Error("ErrorCodes.Unauthorized", InvalidCredentialsMessage),
+                    new Error(ErrorCodes.InvalidCredentials, InvalidCredentialsMessage),
                     ResultFailureType.Unauthorized);
             }
         }

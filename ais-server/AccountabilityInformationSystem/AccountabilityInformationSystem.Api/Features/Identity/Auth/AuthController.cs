@@ -1,47 +1,30 @@
-using System.Linq.Dynamic.Core.Tokenizer;
-using System.Net;
-using System.Security;
-using System.Security.Cryptography;
-using System.Text;
-using System.Text.Encodings.Web;
 using AccountabilityInformationSystem.Api.Domain.Entities.Abstraction;
-using AccountabilityInformationSystem.Api.Domain.Entities.Identity;
 using AccountabilityInformationSystem.Api.Features.Identity.Auth.ChangePassword;
 using AccountabilityInformationSystem.Api.Features.Identity.Auth.ConfirmEmail;
 using AccountabilityInformationSystem.Api.Features.Identity.Auth.ForgotPassword;
 using AccountabilityInformationSystem.Api.Features.Identity.Auth.Login;
+using AccountabilityInformationSystem.Api.Features.Identity.Auth.Logout;
 using AccountabilityInformationSystem.Api.Features.Identity.Auth.Refresh;
 using AccountabilityInformationSystem.Api.Features.Identity.Auth.Register;
 using AccountabilityInformationSystem.Api.Features.Identity.Auth.ResendEmailConfirmation;
 using AccountabilityInformationSystem.Api.Features.Identity.Auth.ResetPassword;
 using AccountabilityInformationSystem.Api.Features.Identity.Auth.Shared;
-using AccountabilityInformationSystem.Api.Features.Identity.Auth.TwoFactor.SetupTwoFactor;
 using AccountabilityInformationSystem.Api.Features.Identity.Auth.TwoFactor.NewDevice;
+using AccountabilityInformationSystem.Api.Features.Identity.Auth.TwoFactor.SetupTwoFactor;
 using AccountabilityInformationSystem.Api.Features.Identity.Auth.TwoFactor.VerifyTwoFactor;
-using AccountabilityInformationSystem.Api.Features.Identity.Users.Shared;
-using AccountabilityInformationSystem.Api.Features.Identity.Auth.Logout;
 using AccountabilityInformationSystem.Api.Settings;
 using AccountabilityInformationSystem.Api.Shared;
 using AccountabilityInformationSystem.Api.Shared.Extensions;
 using AccountabilityInformationSystem.Api.Shared.RateLimiting;
-using AccountabilityInformationSystem.Api.Shared.Services.Tokenizing;
 using FluentValidation;
-using Mapster;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.DataProtection;
-using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
-using Microsoft.AspNetCore.Identity.UI.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
-using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Options;
-using Newtonsoft.Json.Linq;
-using QRCoder;
 using Wolverine;
 
 namespace AccountabilityInformationSystem.Api.Features.Identity.Auth;
@@ -89,7 +72,7 @@ public sealed class AuthController(
             || string.IsNullOrWhiteSpace(refreshTokenValue))
         {
             return Result.Failure(
-                new Error("Unauthorized", "Refresh token missing."),
+                new Error(ErrorCodes.Unauthorized, "Refresh token missing."),
                 ResultFailureType.Unauthorized)
                 .ToActionResult();
         }

@@ -6,8 +6,7 @@ namespace AccountabilityInformationSystem.Api.Features.Identity.Auth.Shared;
 /// <summary>Email confirmation and password reset codes travel Base64Url-encoded in links.</summary>
 internal static class IdentityCodes
 {
-    /// <summary>Same code and text as Identity's own answer for a wrong token.</summary>
-    public const string InvalidTokenCode = "InvalidToken";
+    /// <summary>Same text as Identity's own answer for a wrong token.</summary>
     public const string InvalidTokenMessage = "Invalid token.";
 
     public static string Encode(string token) => WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token));

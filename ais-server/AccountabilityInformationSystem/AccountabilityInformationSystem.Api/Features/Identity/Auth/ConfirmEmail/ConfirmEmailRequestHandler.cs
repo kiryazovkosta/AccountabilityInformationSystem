@@ -1,11 +1,8 @@
-﻿using System.Text;
-using AccountabilityInformationSystem.Api.Domain.Entities.Abstraction;
+﻿using AccountabilityInformationSystem.Api.Domain.Entities.Abstraction;
 using AccountabilityInformationSystem.Api.Domain.Entities.Identity;
-using AccountabilityInformationSystem.Api.Features.Identity.Auth.Login;
 using AccountabilityInformationSystem.Api.Features.Identity.Auth.Shared;
 using AccountabilityInformationSystem.Api.Infrastructure.Data;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 
 namespace AccountabilityInformationSystem.Api.Features.Identity.Auth.ConfirmEmail;
@@ -42,7 +39,7 @@ public class ConfirmEmailRequestHandler(
         if (!IdentityCodes.TryDecode(request.Code, out string code))
         {
             return Result<ConfirmEmailResponse>.Failure(
-                new Error(IdentityCodes.InvalidTokenCode, IdentityCodes.InvalidTokenMessage),
+                new Error(ErrorCodes.InvalidToken, IdentityCodes.InvalidTokenMessage),
                 ResultFailureType.BadRequest);
         }
 
