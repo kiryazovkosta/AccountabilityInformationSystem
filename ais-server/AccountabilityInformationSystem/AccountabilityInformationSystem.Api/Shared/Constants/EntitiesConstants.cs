@@ -16,6 +16,13 @@ public static class EntitiesConstants
     public const int FirstNameMaxLength = 100;
     public const int MiddleNameMaxLength = 100;
     public const int LastNameMaxLength = 100;
+
+    /// <summary>
+    /// Letters of any alphabet (Latin, Cyrillic, ...) with spaces, hyphens, apostrophes and dots between them,
+    /// for example "Anna-Maria", "O'Brien" or "Иван". Keeps markup out of names that go into emails (AIS-008).
+    /// </summary>
+    public const string PersonNamePattern = @"^\p{L}[\p{L}\p{M}'’ .\-]*$";
+
     public const int ImageMaxLength = 2048;
     public const int UsernameMaxLength = 128;
     public const int SecretKey2FaMaxLength = 128;
