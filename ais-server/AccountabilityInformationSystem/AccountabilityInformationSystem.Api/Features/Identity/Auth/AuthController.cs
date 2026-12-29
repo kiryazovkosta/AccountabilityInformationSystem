@@ -194,7 +194,8 @@ public sealed class AuthController(
         CancellationToken cancellationToken)
     {
         await validator.ValidateAndThrowAsync(request, cancellationToken);
-        Result result = await bus.InvokeAsync<Result>(request, cancellationToken);
+        HttpContext.Request.Cookies.TryGetValue("refreshToken", out string? currentRefreshToken);
+        Result result = await bus.InvokeAsync<Result>(request with { CurrentRefreshToken = currentRefreshToken }, cancellationToken);
         return result.ToActionResult();
     }
 
