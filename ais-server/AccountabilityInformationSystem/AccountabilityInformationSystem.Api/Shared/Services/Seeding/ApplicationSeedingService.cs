@@ -9,9 +9,10 @@ using Microsoft.Extensions.Options;
 
 namespace AccountabilityInformationSystem.Api.Shared.Services.Seeding;
 
-public sealed class ApplicationSeedingService(
+public sealed partial class ApplicationSeedingService(
     IServiceProvider serviceProvider,
-    IOptions<SeedingOptions> options) : IHostedService
+    IOptions<SeedingOptions> options,
+    ILogger<ApplicationSeedingService> logger) : IHostedService
 {
     private readonly SeedingOptions _options = options.Value;
 
@@ -29,12 +30,18 @@ public sealed class ApplicationSeedingService(
             }
         }
 
+        UserManager<IdentityUser> userManager = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>();
         if (string.IsNullOrEmpty(_options.AdminEmail) || string.IsNullOrEmpty(_options.AdminPassword))
         {
+            // AIS-051: without an administrator nobody can manage the app, so say how to get one.
+            if ((await userManager.GetUsersInRoleAsync(Role.Admin)).Count == 0)
+            {
+                LogNoAdministrator(logger);
+            }
+
             return;
         }
 
-        UserManager<IdentityUser> userManager = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>();
         ApplicationIdentityDbContext identityDbContext = scope.ServiceProvider.GetRequiredService<ApplicationIdentityDbContext>();
         DbContextOptions<ApplicationDbContext> appDbOptions = scope.ServiceProvider.GetRequiredService<DbContextOptions<ApplicationDbContext>>();
 
@@ -83,4 +90,10 @@ public sealed class ApplicationSeedingService(
     }
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+    [LoggerMessage(
+        Level = LogLevel.Warning,
+        Message = "There is no administrator, and none was created because Seeding:AdminEmail or Seeding:AdminPassword is empty. " +
+            "Set both (user secrets locally, App Service settings in Azure) and restart.")]
+    private static partial void LogNoAdministrator(ILogger logger);
 }
