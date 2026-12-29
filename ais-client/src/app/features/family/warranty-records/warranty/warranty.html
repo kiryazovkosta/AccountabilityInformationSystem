@@ -37,7 +37,13 @@
         <dt>Receipt</dt>
         <dd>
           @if (warranty.receipt) {
-            <img class="warranty-image" [src]="warranty.receipt.url" alt="Receipt for {{ warranty.model }}" />
+            @if (warranty.receipt.contentType === 'application/pdf') {
+              <a class="warranty-file-link" [href]="warranty.receipt.url" target="_blank" rel="noopener">
+                {{ warranty.receipt.originalFileName }} (PDF)
+              </a>
+            } @else {
+              <img class="warranty-image" [src]="warranty.receipt.url" alt="Receipt for {{ warranty.model }}" />
+            }
           } @else {
             <span class="app-badge-muted">Not uploaded</span>
           }
