@@ -30,20 +30,15 @@ public sealed class NewDeviceRequestHandler(
 
         if (identityUser is null || passwordCheck != CredentialCheckResult.Succeeded)
         {
-            return Result<LoginUserResponse>.Failure(
-                new Error("ErrorCodes.Unauthorized", "Invalid username or password!"),
-                ResultFailureType.Unauthorized);
+            return InvalidCredentials();
         }
 
-        if (!identityUser.TwoFactorEnabled)
-        {
-            return Result<LoginUserResponse>.Failure(
-                new Error("ErrorCodes.Unauthorized", "Two-factor authentication is not enabled for this account."),
-                ResultFailureType.Unauthorized);
-        }
-
-        IdentityResult redeemResult = await userManager.RedeemTwoFactorRecoveryCodeAsync(identityUser, request.RecoveryCode);
-        if (!redeemResult.Succeeded)
+        // AIS-013: an account without 2FA gets the same answer as a wrong recovery code, and both count towards
+        // the lockout, so a right password is never revealed.
+        bool redeemed = identityUser.TwoFactorEnabled
+            && !string.IsNullOrWhiteSpace(request.RecoveryCode)
+            && (await userManager.RedeemTwoFactorRecoveryCodeAsync(identityUser, request.RecoveryCode)).Succeeded;
+        if (!redeemed)
         {
             if (await userManager.RecordFailedAttemptAsync(identityUser) == CredentialCheckResult.LockedOut)
             {
@@ -52,9 +47,7 @@ public sealed class NewDeviceRequestHandler(
                     ResultFailureType.Unauthorized);
             }
 
-            return Result<LoginUserResponse>.Failure(
-                new Error("ErrorCodes.Unauthorized", "Invalid or already-used recovery code."),
-                ResultFailureType.Unauthorized);
+            return InvalidCredentials();
         }
 
         await userManager.ResetFailedAttemptsAsync(identityUser);
@@ -65,4 +58,11 @@ public sealed class NewDeviceRequestHandler(
             new LoginUserResponse(RequiresTwoFactorSetup: true, SetupToken: setupToken),
             ResultSuccessType.Accepted);
     }
+
+    public const string InvalidCredentialsMessage = "Invalid username, password or recovery code!";
+
+    private static Result<LoginUserResponse> InvalidCredentials() =>
+        Result<LoginUserResponse>.Failure(
+            new Error("ErrorCodes.Unauthorized", InvalidCredentialsMessage),
+            ResultFailureType.Unauthorized);
 }
