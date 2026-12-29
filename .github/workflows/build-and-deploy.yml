@@ -208,6 +208,10 @@ jobs:
             - name: Build
               run: npm run build
 
+            # AIS-025: the enforced CSP blocks inline scripts; fail if the build adds one.
+            - name: Check CSP
+              run: npm run check:csp
+
     build-and-deploy-client:
         name: "Frontend: Build and Deploy"
         runs-on: ubuntu-latest
