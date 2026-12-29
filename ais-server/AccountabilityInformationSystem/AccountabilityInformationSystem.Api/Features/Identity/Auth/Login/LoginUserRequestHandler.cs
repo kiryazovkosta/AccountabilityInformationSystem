@@ -128,6 +128,11 @@ public class LoginUserRequestHandler(
         await identityDbContext.RefreshTokens.AddAsync(refreshToken, cancellationToken);
         await identityDbContext.SaveChangesAsync(cancellationToken);
 
+        // AIS-045: sessions that ended without a logout would stay in the table forever.
+        await identityDbContext.RefreshTokens
+            .Where(rt => rt.UserId == identityUser.Id && rt.ExpiresAt < now)
+            .ExecuteDeleteAsync(cancellationToken);
+
         return Result<LoginUserResponse>.Success(
             new LoginUserResponse(AccessToken: response.AccessToken, RefreshToken: response.RefreshToken));
     }
