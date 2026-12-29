@@ -1,3 +1,4 @@
+using AccountabilityInformationSystem.Api.Shared.Services.Clocking;
 using System.Reflection;
 using System.Text;
 using AccountabilityInformationSystem.Api.Domain.Entities;
@@ -240,6 +241,7 @@ public static class WebApplicationBuilderExtensions
         builder.Services.AddTransient<MeasuringPointDataLinkService>();
 
         builder.Services.AddSingleton(TimeProvider.System);
+        builder.Services.AddBusinessClock(builder.Configuration);
         builder.Services.AddTransient<TokenProvider>();
 
         builder.Services.AddMemoryCache();
