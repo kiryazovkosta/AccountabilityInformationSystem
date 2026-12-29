@@ -42,7 +42,6 @@ app.UseCors(CorsOptions.PolicyName);
 // CSRF (AIS-002): unsafe requests must come from the client's origin. Runs before authentication.
 app.UseMiddleware<CsrfOriginValidationMiddleware>();
 app.UseRateLimiter();
-app.UseResponseCaching();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseAntiforgery();
