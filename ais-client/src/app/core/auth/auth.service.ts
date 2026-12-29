@@ -27,8 +27,8 @@ export interface UserResponse {
 }
 
 export interface ConfirmEmailResponse {
+  /** The user wants 2FA but has not set it up yet; setup starts after sign-in. */
   requiresTwoFactorSetup: boolean;
-  setupToken?: string;
 }
 
 export interface Setup2faResponse {
