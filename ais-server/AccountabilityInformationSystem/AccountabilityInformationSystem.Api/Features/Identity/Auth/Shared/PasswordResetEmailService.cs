@@ -22,13 +22,7 @@ public sealed class PasswordResetEmailService(
         string code = await userManager.GeneratePasswordResetTokenAsync(identityUser);
         code = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(code));
         string callbackUrl = $"{_frontendOptions.HostName}{_frontendOptions.ResetPassword}?userId={identityUser.Id}&code={code}";
-        string encodedCallbackUrl = HtmlEncoder.Default.Encode(callbackUrl);
-
-        string message = @$"Hello {user.FirstName},<br/><br/>
-We received a request to reset the password for your account with username: <strong>{user.Username}</strong>.<br/>
-Please reset your password by clicking the following <strong><a href='{encodedCallbackUrl}'>link</a></strong><br/><br/>
-This link will expire shortly. If you did not request a password reset, you can safely ignore this email.<br/><br/>Regards,<br/>
-The AIS Team";
+        string message = BuildMessage(user.FirstName, user.Username, callbackUrl);
 
         try
         {
@@ -40,5 +34,16 @@ The AIS Team";
         }
 
         return Result.Success();
+    }
+
+    /// <summary>Builds the HTML body with every user-supplied value HTML-encoded (AIS-008).</summary>
+    internal static string BuildMessage(string? firstName, string? username, string callbackUrl)
+    {
+        HtmlEncoder encoder = HtmlEncoder.Default;
+        return @$"Hello {encoder.Encode(firstName ?? string.Empty)},<br/><br/>
+We received a request to reset the password for your account with username: <strong>{encoder.Encode(username ?? string.Empty)}</strong>.<br/>
+Please reset your password by clicking the following <strong><a href='{encoder.Encode(callbackUrl)}'>link</a></strong><br/><br/>
+This link will expire shortly. If you did not request a password reset, you can safely ignore this email.<br/><br/>Regards,<br/>
+The AIS Team";
     }
 }
