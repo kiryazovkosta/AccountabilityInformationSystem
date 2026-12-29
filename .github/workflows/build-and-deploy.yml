@@ -7,6 +7,10 @@ on:
   pull_request:
     branches: [ "main" ]
 
+# AIS-053: read-only by default. A job that needs more asks for it itself.
+permissions:
+  contents: read
+
 env:
   DOTNET_VERSION: '10.0.x'
   DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
