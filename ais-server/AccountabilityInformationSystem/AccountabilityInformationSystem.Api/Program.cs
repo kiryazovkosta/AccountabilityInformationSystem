@@ -1,6 +1,7 @@
 using AccountabilityInformationSystem.Api.Shared.Extensions;
 using AccountabilityInformationSystem.Api.Middleware;
 using AccountabilityInformationSystem.Api.Settings;
+using AccountabilityInformationSystem.Api.Shared.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 using Wolverine;
@@ -19,11 +20,14 @@ builder
     .AddAuthenticationServices()
     .AddAzureBlobFilesStorage()
     .AddCorsPolicy()
+    .AddAuthRateLimiting()
     .AddMapster()
     .AddWolverine();
 
 WebApplication app = builder.Build();
 
+// Rate limits (AIS-004) partition by client IP, so take it from the App Service front end first.
+app.UseClientAddressFromProxy();
 app.MapDefaultEndpoints();
 app.MapOpenApi();
 app.MapScalarApiReference();
@@ -37,6 +41,7 @@ app.UseExceptionHandler();
 app.UseCors(CorsOptions.PolicyName);
 // CSRF (AIS-002): unsafe requests must come from the client's origin. Runs before authentication.
 app.UseMiddleware<CsrfOriginValidationMiddleware>();
+app.UseRateLimiter();
 app.UseResponseCaching();
 app.UseAuthentication();
 app.UseAuthorization();

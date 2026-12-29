@@ -1,5 +1,6 @@
 using AccountabilityInformationSystem.Api.Domain.Entities.Abstraction;
 using AccountabilityInformationSystem.Api.Features.Identity.Auth.Login;
+using AccountabilityInformationSystem.Api.Features.Identity.Auth.Shared;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 
@@ -17,8 +18,17 @@ public sealed class NewDeviceRequestHandler(
         _ = cancellationToken;
 
         IdentityUser? identityUser = await userManager.FindByNameAsync(request.Username);
-        if (identityUser is null ||
-            !await userManager.CheckPasswordAsync(identityUser, request.Password))
+        CredentialCheckResult passwordCheck = identityUser is null
+            ? CredentialCheckResult.Failed
+            : await userManager.CheckPasswordWithLockoutAsync(identityUser, request.Password);
+        if (passwordCheck == CredentialCheckResult.LockedOut)
+        {
+            return Result<LoginUserResponse>.Failure(
+                new Error("ErrorCodes.LockedOut", AccountLockoutExtensions.LockedOutMessage),
+                ResultFailureType.Unauthorized);
+        }
+
+        if (identityUser is null || passwordCheck != CredentialCheckResult.Succeeded)
         {
             return Result<LoginUserResponse>.Failure(
                 new Error("ErrorCodes.Unauthorized", "Invalid username or password!"),
@@ -35,11 +45,19 @@ public sealed class NewDeviceRequestHandler(
         IdentityResult redeemResult = await userManager.RedeemTwoFactorRecoveryCodeAsync(identityUser, request.RecoveryCode);
         if (!redeemResult.Succeeded)
         {
+            if (await userManager.RecordFailedAttemptAsync(identityUser) == CredentialCheckResult.LockedOut)
+            {
+                return Result<LoginUserResponse>.Failure(
+                    new Error("ErrorCodes.LockedOut", AccountLockoutExtensions.LockedOutMessage),
+                    ResultFailureType.Unauthorized);
+            }
+
             return Result<LoginUserResponse>.Failure(
                 new Error("ErrorCodes.Unauthorized", "Invalid or already-used recovery code."),
                 ResultFailureType.Unauthorized);
         }
 
+        await userManager.ResetFailedAttemptsAsync(identityUser);
         await userManager.SetTwoFactorEnabledAsync(identityUser, false);
 
         string setupToken = _setupProtector.Protect(identityUser.Id, TimeSpan.FromMinutes(10));

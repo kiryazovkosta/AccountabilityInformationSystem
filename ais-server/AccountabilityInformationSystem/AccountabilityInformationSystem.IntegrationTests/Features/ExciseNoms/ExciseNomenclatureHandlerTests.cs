@@ -1,6 +1,7 @@
 using System;
 using System.Net;
 using System.Net.Http.Json;
+using AccountabilityInformationSystem.Api.Domain.Entities.Identity;
 using AccountabilityInformationSystem.Api.Features.ExciseNoms.Shared;
 using AccountabilityInformationSystem.IntegrationTests.Infrastructure;
 
@@ -25,7 +26,7 @@ public sealed class ExciseNomenclatureHandlerTests(AisWithAutoEmailConfirmWebApp
     public async Task Create_ShouldSucceed_WithValidParameters(string baseRoute, Func<string> nextCode)
     {
         // Arrange
-        HttpClient client = await factory.CreateAuthenticatedClientWithout2FaAsync();
+        HttpClient client = await factory.CreateAuthenticatedClientInRoleAsync(Role.Admin);
 
         // Act
         HttpResponseMessage response = await client.PostAsJsonAsync(
@@ -42,7 +43,7 @@ public sealed class ExciseNomenclatureHandlerTests(AisWithAutoEmailConfirmWebApp
     public async Task Create_ShouldFail_WithDuplicateCode(string baseRoute, Func<string> nextCode)
     {
         // Arrange
-        HttpClient client = await factory.CreateAuthenticatedClientWithout2FaAsync();
+        HttpClient client = await factory.CreateAuthenticatedClientInRoleAsync(Role.Admin);
         var body = NewRequestBody(nextCode());
         await client.PostAsJsonAsync(baseRoute, body, TestContext.Current.CancellationToken);
 
@@ -61,7 +62,7 @@ public sealed class ExciseNomenclatureHandlerTests(AisWithAutoEmailConfirmWebApp
     public async Task Update_ShouldFail_WhenEntityDoesNotExist(string baseRoute, Func<string> nextCode)
     {
         // Arrange
-        HttpClient client = await factory.CreateAuthenticatedClientWithout2FaAsync();
+        HttpClient client = await factory.CreateAuthenticatedClientInRoleAsync(Role.Admin);
         string nonExistingId = $"nx_{Guid.NewGuid():N}";
 
         // Act
@@ -79,7 +80,7 @@ public sealed class ExciseNomenclatureHandlerTests(AisWithAutoEmailConfirmWebApp
     public async Task Update_ShouldFail_WithDuplicateCode(string baseRoute, Func<string> nextCode)
     {
         // Arrange
-        HttpClient client = await factory.CreateAuthenticatedClientWithout2FaAsync();
+        HttpClient client = await factory.CreateAuthenticatedClientInRoleAsync(Role.Admin);
         string firstCode = nextCode();
         string secondCode = nextCode();
 
@@ -101,7 +102,7 @@ public sealed class ExciseNomenclatureHandlerTests(AisWithAutoEmailConfirmWebApp
     public async Task ToggleStatus_ShouldSucceed_AndFlipIsUsed(string baseRoute, Func<string> nextCode)
     {
         // Arrange
-        HttpClient client = await factory.CreateAuthenticatedClientWithout2FaAsync();
+        HttpClient client = await factory.CreateAuthenticatedClientInRoleAsync(Role.Admin);
         string id = await CreateAsync(client, baseRoute, nextCode());
 
         // Act
@@ -121,7 +122,7 @@ public sealed class ExciseNomenclatureHandlerTests(AisWithAutoEmailConfirmWebApp
         _ = nextCode;
 
         // Arrange
-        HttpClient client = await factory.CreateAuthenticatedClientWithout2FaAsync();
+        HttpClient client = await factory.CreateAuthenticatedClientInRoleAsync(Role.Admin);
         string nonExistingId = $"nx_{Guid.NewGuid():N}";
 
         // Act

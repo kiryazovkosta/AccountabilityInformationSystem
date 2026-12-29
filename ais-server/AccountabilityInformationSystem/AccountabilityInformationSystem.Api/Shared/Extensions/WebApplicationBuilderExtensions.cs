@@ -273,9 +273,17 @@ public static class WebApplicationBuilderExtensions
     {
         builder.Services.AddDataProtection().SetApplicationName(ApplicationConstants.ApplicationName);
 
+        AuthProtectionOptions authProtection =
+            builder.Configuration.GetSection(AuthProtectionOptions.SectionName).Get<AuthProtectionOptions>() ?? new AuthProtectionOptions();
+
         builder.Services.AddIdentity<IdentityUser, IdentityRole>(options =>
         {
             options.SignIn.RequireConfirmedEmail = true;
+
+            // AIS-004: lock the account after repeated wrong passwords or codes.
+            options.Lockout.AllowedForNewUsers = true;
+            options.Lockout.MaxFailedAccessAttempts = authProtection.MaxFailedAccessAttempts;
+            options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(authProtection.LockoutMinutes);
 
             options.Password.RequiredLength = 8;
             options.Password.RequireDigit = true;

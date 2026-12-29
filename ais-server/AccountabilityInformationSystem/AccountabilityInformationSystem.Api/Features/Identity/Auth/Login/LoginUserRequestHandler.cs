@@ -20,6 +20,10 @@ public class LoginUserRequestHandler(
     IDataProtectionProvider dataProtectionProvider,
     TimeProvider timeProvider)
 {
+    public const string EmailNotConfirmedCode = "ErrorCodes.EmailNotConfirmed";
+    public const string EmailNotConfirmedMessage =
+        "Please confirm your email address before signing in. Check your inbox, or request a new confirmation email.";
+
     private readonly JwtAuthOptions _jwtAuthOptions = options.Value;
     private readonly ITimeLimitedDataProtector _setupProtector =
         dataProtectionProvider.CreateProtector("TwoFactorSetupToken").ToTimeLimitedDataProtector();
@@ -27,13 +31,31 @@ public class LoginUserRequestHandler(
 
     public async Task<Result<LoginUserResponse>> Handle(LoginUserRequest request, CancellationToken cancellationToken)
     {
-        IdentityUser identityUser = await userManager.FindByNameAsync(request.Username);
-        if (identityUser is null ||
-            !await userManager.CheckPasswordAsync(identityUser, request.Password))
+        IdentityUser? identityUser = await userManager.FindByNameAsync(request.Username);
+        CredentialCheckResult passwordCheck = identityUser is null
+            ? CredentialCheckResult.Failed
+            : await userManager.CheckPasswordWithLockoutAsync(identityUser, request.Password);
+        if (passwordCheck == CredentialCheckResult.LockedOut)
+        {
+            return Result<LoginUserResponse>.Failure(
+                new Error("ErrorCodes.LockedOut", AccountLockoutExtensions.LockedOutMessage),
+                ResultFailureType.Unauthorized);
+        }
+
+        if (identityUser is null || passwordCheck != CredentialCheckResult.Succeeded)
         {
             return Result<LoginUserResponse>.Failure(
                 new Error("ErrorCodes.Unauthorized", "Invalid username or password!"),
                 ResultFailureType.Unauthorized);
+        }
+
+        // AIS-005: CheckPasswordAsync ignores SignIn.RequireConfirmedEmail, so enforce it here. Only a caller who
+        // knows the password learns that the email is unconfirmed.
+        if (userManager.Options.SignIn.RequireConfirmedEmail && !await userManager.IsEmailConfirmedAsync(identityUser))
+        {
+            return Result<LoginUserResponse>.Failure(
+                new Error(EmailNotConfirmedCode, EmailNotConfirmedMessage),
+                ResultFailureType.Forbidden);
         }
 
         if (!identityUser.TwoFactorEnabled)
@@ -43,7 +65,7 @@ public class LoginUserRequestHandler(
 
             if (appUser?.Enable2Fa == true)
             {
-                if (!identityUser.EmailConfirmed)
+                if (!await userManager.IsEmailConfirmedAsync(identityUser))
                 {
                     return Result<LoginUserResponse>.Failure(
                         new Error("ErrorCodes.Forbidden", "Email must be confirmed before setting up two-factor authentication."),
@@ -74,11 +96,20 @@ public class LoginUserRequestHandler(
 
             if (!isValid)
             {
+                if (await userManager.RecordFailedAttemptAsync(identityUser) == CredentialCheckResult.LockedOut)
+                {
+                    return Result<LoginUserResponse>.Failure(
+                        new Error("ErrorCodes.LockedOut", AccountLockoutExtensions.LockedOutMessage),
+                        ResultFailureType.Unauthorized);
+                }
+
                 return Result<LoginUserResponse>.Failure(
                     new Error("ErrorCodes.Unauthorized", "Invalid authenticator code!"),
                     ResultFailureType.Unauthorized);
             }
         }
+
+        await userManager.ResetFailedAttemptsAsync(identityUser);
 
         IEnumerable<string> roles = await userManager.GetRolesAsync(identityUser);
         AccessTokenRequest accessTokenRequest = new(identityUser.Id, identityUser.UserName ?? string.Empty, roles);

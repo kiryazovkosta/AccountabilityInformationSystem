@@ -23,6 +23,7 @@ using AccountabilityInformationSystem.Api.Features.Identity.Auth.Logout;
 using AccountabilityInformationSystem.Api.Settings;
 using AccountabilityInformationSystem.Api.Shared;
 using AccountabilityInformationSystem.Api.Shared.Extensions;
+using AccountabilityInformationSystem.Api.Shared.RateLimiting;
 using AccountabilityInformationSystem.Api.Shared.Services.Tokenizing;
 using FluentValidation;
 using Mapster;
@@ -34,6 +35,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity.UI.Services;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
@@ -51,6 +53,7 @@ public sealed class AuthController(
 {
 
     [HttpPost("register")]
+    [EnableRateLimiting(AuthRateLimiting.EmailPolicy)]
     [AllowAnonymous]
     [IgnoreAntiforgeryToken]
     public async Task<IActionResult> Register(
@@ -64,6 +67,7 @@ public sealed class AuthController(
     }
 
     [HttpPost("login")]
+    [EnableRateLimiting(AuthRateLimiting.CredentialPolicy)]
     [AllowAnonymous]
     [IgnoreAntiforgeryToken]
     public async Task<IActionResult> Login(
@@ -112,6 +116,7 @@ public sealed class AuthController(
     }
 
     [HttpPost("2fa/setup")]
+    [EnableRateLimiting(AuthRateLimiting.CredentialPolicy)]
     [AllowAnonymous]
     [IgnoreAntiforgeryToken]
     public async Task<IActionResult> SetupTwoFactor(
@@ -125,6 +130,7 @@ public sealed class AuthController(
     }
 
     [HttpPost("2fa/verify")]
+    [EnableRateLimiting(AuthRateLimiting.CredentialPolicy)]
     [AllowAnonymous]
     [IgnoreAntiforgeryToken]
     public async Task<IActionResult> VerifyTwoFactor(
@@ -138,6 +144,7 @@ public sealed class AuthController(
     }
 
     [HttpPost("2fa/new-device")]
+    [EnableRateLimiting(AuthRateLimiting.CredentialPolicy)]
     [AllowAnonymous]
     [IgnoreAntiforgeryToken]
     public async Task<IActionResult> NewDevice(
@@ -151,6 +158,7 @@ public sealed class AuthController(
     }
 
     [HttpPost("forgot-password")]
+    [EnableRateLimiting(AuthRateLimiting.EmailPolicy)]
     [AllowAnonymous]
     [IgnoreAntiforgeryToken]
     public async Task<IActionResult> ForgotPassword(
@@ -164,6 +172,7 @@ public sealed class AuthController(
     }
 
     [HttpPost("reset-password")]
+    [EnableRateLimiting(AuthRateLimiting.CredentialPolicy)]
     [AllowAnonymous]
     [IgnoreAntiforgeryToken]
     public async Task<IActionResult> ResetPassword(
@@ -177,6 +186,7 @@ public sealed class AuthController(
     }
 
     [HttpGet("resend-email-confirmation", Name = "ResendEmailConfirmationRoute")]
+    [EnableRateLimiting(AuthRateLimiting.EmailPolicy)]
     [AllowAnonymous]
     [IgnoreAntiforgeryToken]
     public async Task<IActionResult> ResendEmailConfirmation(string email, CancellationToken cancellationToken)
@@ -187,6 +197,7 @@ public sealed class AuthController(
     }
 
     [HttpPost("change-password")]
+    [EnableRateLimiting(AuthRateLimiting.CredentialPolicy)]
     [Authorize]
     public async Task<IActionResult> ChangePassword(
         ChangePasswordRequest request, 

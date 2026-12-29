@@ -26,6 +26,10 @@ public class AisAuthWebApplicationFactory : WebApplicationFactory<Program>, IAsy
     private readonly MsSqlContainer _mssqlContainer = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest")
         .Build();
 
+    protected virtual int CredentialPermitLimit => 100_000;
+
+    protected virtual int EmailPermitLimit => 100_000;
+
     public new async Task DisposeAsync()
     {
         await _mssqlContainer.StopAsync();
@@ -64,6 +68,11 @@ public class AisAuthWebApplicationFactory : WebApplicationFactory<Program>, IAsy
         builder.UseSetting(
             "ConnectionStrings:AccountabilityInformationSystemDb",
             _mssqlContainer.GetConnectionString());
+
+        // Every test signs in from the same address, so the per-IP rate limits (AIS-004) are raised here.
+        // AuthRateLimitingTests uses its own factory with low limits.
+        builder.UseSetting("AuthProtection:CredentialPermitLimit", CredentialPermitLimit.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        builder.UseSetting("AuthProtection:EmailPermitLimit", EmailPermitLimit.ToString(System.Globalization.CultureInfo.InvariantCulture));
 
         builder.ConfigureServices(services =>
         {
@@ -114,5 +123,33 @@ public class AisAuthWebApplicationFactory : WebApplicationFactory<Program>, IAsy
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
 
         return client;
+    }
+
+    /// <summary>
+    /// Signs in as <paramref name="username"/> after adding the user to <paramref name="role"/>,
+    /// so the access token carries the role claim.
+    /// </summary>
+    public async Task<HttpClient> CreateAuthenticatedClientInRoleAsync(
+        string role,
+        string username = "masterdataadmin",
+        string password = "K0st@123!")
+    {
+        await CreateAuthenticatedClientWithout2FaAsync(username, password);
+
+        using (IServiceScope scope = Services.CreateScope())
+        {
+            UserManager<IdentityUser> userManager = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>();
+            IdentityUser identityUser = (await userManager.FindByNameAsync(username))!;
+            if (!await userManager.IsInRoleAsync(identityUser, role))
+            {
+                IdentityResult result = await userManager.AddToRoleAsync(identityUser, role);
+                if (!result.Succeeded)
+                {
+                    throw new InvalidOperationException($"Could not add {username} to {role}.");
+                }
+            }
+        }
+
+        return await CreateAuthenticatedClientWithout2FaAsync(username, password);
     }
 }

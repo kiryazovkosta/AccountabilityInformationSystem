@@ -27,6 +27,11 @@ public sealed class ChangePasswordRequestHandler(
             return Result.Failure(new Error("user", "User not found"), ResultFailureType.NotFound);
         }
 
+        if (await userManager.IsLockedOutAsync(identityUser))
+        {
+            return LockedOut();
+        }
+
         if (identityUser.TwoFactorEnabled)
         {
             if (string.IsNullOrEmpty(request.Code))
@@ -41,8 +46,26 @@ public sealed class ChangePasswordRequestHandler(
 
             if (!isValid)
             {
+                if (await userManager.RecordFailedAttemptAsync(identityUser) == CredentialCheckResult.LockedOut)
+                {
+                    return LockedOut();
+                }
+
                 return Result.Failure(new Error("user", "2FA code is invalid!"), ResultFailureType.Unauthorized);
             }
+        }
+
+        // ChangePasswordAsync does not count a wrong current password, so check it here first.
+        CredentialCheckResult passwordCheck = await userManager.CheckPasswordWithLockoutAsync(identityUser, request.OldPassword);
+        if (passwordCheck == CredentialCheckResult.LockedOut)
+        {
+            return LockedOut();
+        }
+
+        if (passwordCheck == CredentialCheckResult.Failed)
+        {
+            IdentityError mismatch = userManager.ErrorDescriber.PasswordMismatch();
+            return Result.Failure(new Error(mismatch.Code, mismatch.Description), ResultFailureType.BadRequest);
         }
 
         IdentityResult? identityResult = await userManager.ChangePasswordAsync(
@@ -56,8 +79,15 @@ public sealed class ChangePasswordRequestHandler(
             return Result.Failure(errors, ResultFailureType.BadRequest);
         }
 
+        await userManager.ResetFailedAttemptsAsync(identityUser);
+
         // AIS-011: other devices are signed out; the device that changed the password stays signed in.
         await identityDbContext.RevokeRefreshTokensAsync(identityUser.Id, request.CurrentRefreshToken, cancellationToken);
         return Result.Success(ResultSuccessType.NoContent);
     }
+
+    private static Result LockedOut() =>
+        Result.Failure(
+            new Error("ErrorCodes.LockedOut", AccountLockoutExtensions.LockedOutMessage),
+            ResultFailureType.Unauthorized);
 }
