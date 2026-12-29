@@ -312,9 +312,15 @@ public static class WebApplicationBuilderExtensions
             .AddTokenProvider<SingleUseAuthenticatorTokenProvider>(TokenOptions.DefaultAuthenticatorProvider)
             .AddUserStore<EncryptedUserStore<IdentityUser>>();
 
-        builder.Services.Configure<JwtAuthOptions>(builder.Configuration.GetSection("Jwt"));
+        // AIS-048: wrong settings stop the start with a message that names them, instead of breaking the first login.
+        builder.Services
+            .AddOptions<JwtAuthOptions>()
+            .BindConfiguration(JwtAuthOptions.SectionName)
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
 
-        JwtAuthOptions? jwtAuthOptions = builder.Configuration.GetSection("Jwt").Get<JwtAuthOptions>() ?? throw new Exception("Invalid or non exists jwt section!");
+        JwtAuthOptions jwtAuthOptions = builder.Configuration.GetSection(JwtAuthOptions.SectionName).Get<JwtAuthOptions>()
+            ?? throw new InvalidOperationException("The Jwt settings (Issuer, Audience, Key) are missing.");
 
         builder.Services
             .AddAuthentication(options =>
