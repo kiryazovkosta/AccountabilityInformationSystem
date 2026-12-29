@@ -34,6 +34,7 @@ public sealed class ControllerAuthorizationTests
         "AuthController.NewDevice",
         "AuthController.Refresh",
         "AuthController.Register",
+        "AuthController.ResendEmailConfirmation",
         "AuthController.ResetPassword",
         "AuthController.SetupTwoFactor",
         "AuthController.VerifyTwoFactor"

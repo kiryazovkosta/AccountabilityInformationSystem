@@ -10,10 +10,11 @@ using Microsoft.Extensions.Options;
 
 namespace AccountabilityInformationSystem.Api.Features.Identity.Auth.Shared;
 
-public sealed class EmailConfirmationService(
+public sealed partial class EmailConfirmationService(
     UserManager<IdentityUser> userManager,
     IEmailSender emailSender,
-    IOptions<FrontendOptions> frontendOptions)
+    IOptions<FrontendOptions> frontendOptions,
+    ILogger<EmailConfirmationService> logger)
 {
     private readonly FrontendOptions _frontendOptions = frontendOptions.Value;
 
@@ -24,13 +25,7 @@ public sealed class EmailConfirmationService(
         string code = await userManager.GenerateEmailConfirmationTokenAsync(identityUser);
         code = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(code));
         string callbackUrl = $"{_frontendOptions.HostName}{_frontendOptions.ConfirmEmail}?userId={identityUser.Id}&code={code}";
-        string encodedCallbackUrl = HtmlEncoder.Default.Encode(callbackUrl);
-
-        string message = @$"Hello {user.FirstName},<br/><br/>
-Thank you for registering with the Accountability Information System with username:<strong>{user.Username}</strong>.<br/>
-Please confirm your email address by clicking the following <strong><a href='{encodedCallbackUrl}'>link</a></strong><br/><br/>
-If you did not create this account, you can safely ignore this email.<br/><br/>Regards,<br/>
-The AIS Team";
+        string message = BuildMessage(user.FirstName, user.Username, callbackUrl);
 
         try
         {
@@ -38,9 +33,30 @@ The AIS Team";
         }
         catch (Exception ex)
         {
-            return Result.Failure(new Error("smtp", ex.ToString()), ResultFailureType.BadRequest);
+            // AIS-009: the exception (SMTP host, stack trace) goes to the log only, never to the client.
+            LogSendFailed(logger, ex, identityUser.Id);
+            return Result.Failure(
+                new Error(EmailDelivery.ErrorCode, EmailDelivery.FailedMessage),
+                ResultFailureType.InternalServerError);
         }
 
         return Result.Success();
+    }
+
+    /// <summary>
+    /// Builds the HTML body. Every user-supplied value is HTML-encoded (AIS-008), so a name such as
+    /// "&lt;a href=...&gt;" is shown as text instead of turning into a link in a real AIS email.
+    /// </summary>
+    [LoggerMessage(Level = LogLevel.Error, Message = "Could not send the email for user {UserId}.")]
+    private static partial void LogSendFailed(ILogger logger, Exception exception, string userId);
+
+    internal static string BuildMessage(string? firstName, string? username, string callbackUrl)
+    {
+        HtmlEncoder encoder = HtmlEncoder.Default;
+        return @$"Hello {encoder.Encode(firstName ?? string.Empty)},<br/><br/>
+Thank you for registering with the Accountability Information System with username:<strong>{encoder.Encode(username ?? string.Empty)}</strong>.<br/>
+Please confirm your email address by clicking the following <strong><a href='{encoder.Encode(callbackUrl)}'>link</a></strong><br/><br/>
+If you did not create this account, you can safely ignore this email.<br/><br/>Regards,<br/>
+The AIS Team";
     }
 }

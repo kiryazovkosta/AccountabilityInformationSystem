@@ -19,10 +19,11 @@ public sealed class SetupTwoFactorRequestHandler(
     {
         _ = cancellationToken;
 
-        string userId = string.Empty;
+        string userId;
+        bool isReenrollment;
         try
         {
-            userId = _setupProtector.Unprotect(request.SetupToken);
+            (userId, isReenrollment) = TwoFactorSetupTokens.Parse(_setupProtector.Unprotect(request.SetupToken));
         }
         catch(CryptographicException)
         {
@@ -38,7 +39,7 @@ public sealed class SetupTwoFactorRequestHandler(
                 ResultFailureType.NotFound); 
         }
 
-        if (identityUser.TwoFactorEnabled)
+        if (identityUser.TwoFactorEnabled && !isReenrollment)
         {
             return Result<SetupTwoFactorResponse>.Failure(
                 new Error("TwoFactorEnabled", "Two-factor authentication is already configured."),
