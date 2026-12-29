@@ -26,6 +26,10 @@ public class AisAuthWebApplicationFactory : WebApplicationFactory<Program>, IAsy
     private readonly MsSqlContainer _mssqlContainer = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest")
         .Build();
 
+    protected virtual int CredentialPermitLimit => 100_000;
+
+    protected virtual int EmailPermitLimit => 100_000;
+
     public new async Task DisposeAsync()
     {
         await _mssqlContainer.StopAsync();
@@ -64,6 +68,11 @@ public class AisAuthWebApplicationFactory : WebApplicationFactory<Program>, IAsy
         builder.UseSetting(
             "ConnectionStrings:AccountabilityInformationSystemDb",
             _mssqlContainer.GetConnectionString());
+
+        // Every test signs in from the same address, so the per-IP rate limits (AIS-004) are raised here.
+        // AuthRateLimitingTests uses its own factory with low limits.
+        builder.UseSetting("AuthProtection:CredentialPermitLimit", CredentialPermitLimit.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        builder.UseSetting("AuthProtection:EmailPermitLimit", EmailPermitLimit.ToString(System.Globalization.CultureInfo.InvariantCulture));
 
         builder.ConfigureServices(services =>
         {

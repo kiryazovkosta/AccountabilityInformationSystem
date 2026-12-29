@@ -12,6 +12,7 @@ const DEFAULT_MESSAGES: Record<number, string> = {
     403: 'You do not have permission to perform this action.',
     404: 'Resource not found.',
     409: 'A conflict occurred.',
+    429: 'Too many attempts. Please wait a moment and try again.',
     500: 'A server error occurred. Please try again later.',
 };
 
@@ -87,6 +88,10 @@ export class HttpErrorService {
                 break;
             case 409:
                 this.toastService.show(detail ?? DEFAULT_MESSAGES[409], 'warning');
+                break;
+            case 429:
+                // Rate limit on sign-in endpoints (AIS-004): the user only has to wait.
+                this.toastService.show(detail ?? DEFAULT_MESSAGES[429], 'warning');
                 break;
             case 500:
                 this.toastService.show(DEFAULT_MESSAGES[500], 'error');

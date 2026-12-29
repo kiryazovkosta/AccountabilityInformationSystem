@@ -1,5 +1,6 @@
 ﻿using System.Security.Cryptography;
 using AccountabilityInformationSystem.Api.Domain.Entities.Abstraction;
+using AccountabilityInformationSystem.Api.Features.Identity.Auth.Shared;
 using AccountabilityInformationSystem.Api.Features.Identity.Auth.TwoFactor.SetupTwoFactor;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
@@ -36,6 +37,11 @@ public sealed class VerifyTwoFactorRequestHandler(
                 ResultFailureType.NotFound);
         }
 
+        if (await userManager.IsLockedOutAsync(identityUser))
+        {
+            return LockedOut();
+        }
+
         bool isValid = await userManager.VerifyTwoFactorTokenAsync(
             identityUser,
             userManager.Options.Tokens.AuthenticatorTokenProvider,
@@ -43,10 +49,16 @@ public sealed class VerifyTwoFactorRequestHandler(
 
         if (!isValid)
         {
+            if (await userManager.RecordFailedAttemptAsync(identityUser) == CredentialCheckResult.LockedOut)
+            {
+                return LockedOut();
+            }
+
             return Result<VerifyTwoFactorResponse>.Failure(
                 new Error("SetupToken", "Invalid authenticator code!"));
         }
 
+        await userManager.ResetFailedAttemptsAsync(identityUser);
         await userManager.SetTwoFactorEnabledAsync(identityUser, true);
         IEnumerable<string>? recoveryCodes =
             await userManager.GenerateNewTwoFactorRecoveryCodesAsync(identityUser, 10);
@@ -58,4 +70,9 @@ public sealed class VerifyTwoFactorRequestHandler(
 
         return Result<VerifyTwoFactorResponse>.Success(new VerifyTwoFactorResponse() { RecoveryCodes = recoveryCodes });
     }
+
+    private static Result<VerifyTwoFactorResponse> LockedOut() =>
+        Result<VerifyTwoFactorResponse>.Failure(
+            new Error("ErrorCodes.LockedOut", AccountLockoutExtensions.LockedOutMessage),
+            ResultFailureType.Unauthorized);
 }

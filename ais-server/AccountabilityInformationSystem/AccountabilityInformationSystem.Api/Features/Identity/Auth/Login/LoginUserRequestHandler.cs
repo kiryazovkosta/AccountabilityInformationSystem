@@ -27,9 +27,18 @@ public class LoginUserRequestHandler(
 
     public async Task<Result<LoginUserResponse>> Handle(LoginUserRequest request, CancellationToken cancellationToken)
     {
-        IdentityUser identityUser = await userManager.FindByNameAsync(request.Username);
-        if (identityUser is null ||
-            !await userManager.CheckPasswordAsync(identityUser, request.Password))
+        IdentityUser? identityUser = await userManager.FindByNameAsync(request.Username);
+        CredentialCheckResult passwordCheck = identityUser is null
+            ? CredentialCheckResult.Failed
+            : await userManager.CheckPasswordWithLockoutAsync(identityUser, request.Password);
+        if (passwordCheck == CredentialCheckResult.LockedOut)
+        {
+            return Result<LoginUserResponse>.Failure(
+                new Error("ErrorCodes.LockedOut", AccountLockoutExtensions.LockedOutMessage),
+                ResultFailureType.Unauthorized);
+        }
+
+        if (identityUser is null || passwordCheck != CredentialCheckResult.Succeeded)
         {
             return Result<LoginUserResponse>.Failure(
                 new Error("ErrorCodes.Unauthorized", "Invalid username or password!"),
@@ -74,11 +83,20 @@ public class LoginUserRequestHandler(
 
             if (!isValid)
             {
+                if (await userManager.RecordFailedAttemptAsync(identityUser) == CredentialCheckResult.LockedOut)
+                {
+                    return Result<LoginUserResponse>.Failure(
+                        new Error("ErrorCodes.LockedOut", AccountLockoutExtensions.LockedOutMessage),
+                        ResultFailureType.Unauthorized);
+                }
+
                 return Result<LoginUserResponse>.Failure(
                     new Error("ErrorCodes.Unauthorized", "Invalid authenticator code!"),
                     ResultFailureType.Unauthorized);
             }
         }
+
+        await userManager.ResetFailedAttemptsAsync(identityUser);
 
         IEnumerable<string> roles = await userManager.GetRolesAsync(identityUser);
         AccessTokenRequest accessTokenRequest = new(identityUser.Id, identityUser.UserName ?? string.Empty, roles);
