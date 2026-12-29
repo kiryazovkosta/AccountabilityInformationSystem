@@ -134,7 +134,8 @@ public sealed class AuthFlowCoverageTests(AisWithAutoEmailConfirmWebApplicationF
             Routes.Auth.ChangePassword, new ChangePasswordRequest(Password, newPassword, newPassword, null), TestContext.Current.CancellationToken);
         HttpResponseMessage withCode = await client.PostAsJsonAsync(
             Routes.Auth.ChangePassword,
-            new ChangePasswordRequest(Password, newPassword, newPassword, Totp.Code(key, DateTimeOffset.UtcNow)),
+            // The next code: the login above already used the current one (codes are single use since AIS-038).
+            new ChangePasswordRequest(Password, newPassword, newPassword, Totp.Code(key, DateTimeOffset.UtcNow.AddSeconds(30))),
             TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.Unauthorized, withoutCode.StatusCode);
