@@ -44,12 +44,21 @@ jobs:
             - name: Build
               run: dotnet build ${{ env.SOLUTION_PATH }} --configuration Release --no-restore
 
+            # AIS-022: tests use Testcontainers SQL Server and throwaway keys made here, never production
+            # secrets. This also lets Dependabot and fork pull requests (which get no secrets) run the tests.
+            - name: Create throwaway test keys
+              run: |
+                jwt_key="$(openssl rand -base64 48)"
+                encryption_key="$(openssl rand -base64 32)"
+                echo "::add-mask::$jwt_key"
+                echo "::add-mask::$encryption_key"
+                {
+                  echo "Jwt__Key=$jwt_key"
+                  echo "Encryption__Key=$encryption_key"
+                } >> "$GITHUB_ENV"
+
             - name: Test
               run: dotnet test ${{ env.SOLUTION_PATH }} --configuration Release --no-restore --no-build --verbosity normal
-              env:
-                Jwt__Key: ${{ secrets.JWT_KEY }}
-                Encryption__Key: ${{ secrets.ENCRYPTION_KEY }}
-                ConnectionStrings__AccountabilityInformationSystemDb: ${{ secrets.DATABASE_CONNECTION_STRING }}
 
             - name: Publish
               run: dotnet publish ${{ env.API_PROJECT_PATH }} --configuration Release --no-restore --property:PublishDir=${{ env.PUBLISH_DIR }}
