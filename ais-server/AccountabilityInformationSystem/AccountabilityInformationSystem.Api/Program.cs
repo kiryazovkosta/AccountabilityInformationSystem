@@ -21,6 +21,7 @@ builder
     .AddAuthenticationServices()
     .AddAzureBlobFilesStorage()
     .AddCorsPolicy()
+    .AddTransportSecurity()
     .AddAuthRateLimiting()
     .AddMapster()
     .AddWolverine();
@@ -30,6 +31,7 @@ app.WarnAboutUnsafeConnectionString(DatabasesConstants.ApplicationDatabase);
 
 // Rate limits (AIS-004) partition by client IP, so take it from the App Service front end first.
 app.UseClientAddressFromProxy();
+app.UseStrictTransportSecurity();
 app.MapDefaultEndpoints();
 if (OpenApiExposure.IsEnabled(app.Configuration, app.Environment))
 {
