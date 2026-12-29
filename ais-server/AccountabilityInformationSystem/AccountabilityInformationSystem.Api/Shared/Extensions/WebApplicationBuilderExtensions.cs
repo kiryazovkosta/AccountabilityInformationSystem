@@ -307,11 +307,7 @@ public static class WebApplicationBuilderExtensions
             options.Lockout.MaxFailedAccessAttempts = authProtection.MaxFailedAccessAttempts;
             options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(authProtection.LockoutMinutes);
 
-            options.Password.RequiredLength = 8;
-            options.Password.RequireDigit = true;
-            options.Password.RequireNonAlphanumeric = true;
-            options.Password.RequireLowercase = true;
-            options.Password.RequireUppercase = true;
+            PasswordPolicy.Apply(options.Password);
             
         })
             .AddEntityFrameworkStores<ApplicationIdentityDbContext>()
