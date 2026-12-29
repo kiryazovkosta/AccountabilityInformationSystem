@@ -36,7 +36,7 @@ public sealed class ApplicationSeedingService(
 
         UserManager<IdentityUser> userManager = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>();
         ApplicationIdentityDbContext identityDbContext = scope.ServiceProvider.GetRequiredService<ApplicationIdentityDbContext>();
-        ApplicationDbContext appDb = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        DbContextOptions<ApplicationDbContext> appDbOptions = scope.ServiceProvider.GetRequiredService<DbContextOptions<ApplicationDbContext>>();
 
         await identityDbContext.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
         {
@@ -46,8 +46,8 @@ public sealed class ApplicationSeedingService(
             }
 
             await using IDbContextTransaction tx = await identityDbContext.Database.BeginTransactionAsync(cancellationToken);
-            appDb.Database.SetDbConnection(identityDbContext.Database.GetDbConnection());
-            await appDb.Database.UseTransactionAsync(tx.GetDbTransaction(), cancellationToken);
+            await using ApplicationDbContext appDb = await SharedTransaction.CreateApplicationDbContextAsync(
+                appDbOptions, identityDbContext, tx, cancellationToken);
 
             IdentityUser identityUser = new()
             {

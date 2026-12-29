@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage;
 namespace AccountabilityInformationSystem.Api.Features.Identity.Auth.Register;
 
 public sealed partial class RegisterUserRequestHandler(
-    ApplicationDbContext applicationDbContext,
+    DbContextOptions<ApplicationDbContext> applicationDbOptions,
     ApplicationIdentityDbContext identityDbContext,
     UserManager<IdentityUser> userManager,
     EmailConfirmationService emailConfirmationService,
@@ -26,8 +26,8 @@ public sealed partial class RegisterUserRequestHandler(
             await identityDbContext.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
         {
             await using IDbContextTransaction transaction = await identityDbContext.Database.BeginTransactionAsync(cancellationToken);
-            applicationDbContext.Database.SetDbConnection(identityDbContext.Database.GetDbConnection());
-            await applicationDbContext.Database.UseTransactionAsync(transaction.GetDbTransaction(), cancellationToken);
+            await using ApplicationDbContext applicationDbContext = await SharedTransaction.CreateApplicationDbContextAsync(
+                applicationDbOptions, identityDbContext, transaction, cancellationToken);
 
             IdentityUser identityUser = new()
             {

@@ -47,20 +47,20 @@ public sealed class EmailFailureDisclosureTests(AisFailingEmailWebApplicationFac
     }
 
     [Fact]
-    public async Task ResendConfirmation_ShouldReturnAGenericMessage_WhenSendingFails()
+    public async Task ResendConfirmation_ShouldAnswerTheSame_WhenSendingFails()
     {
         // Arrange
         await RegisterAsync("smtpfail_resend");
 
-        // Act
-        HttpResponseMessage response = await factory.CreateClient().GetAsync(
-            "/api/identity/auth/resend-email-confirmation?email=smtpfail_resend%40example.com",
+        // Act: since AIS-019 resend always answers 204, so a failed send reveals nothing either
+        HttpResponseMessage response = await factory.CreateClient().PostAsJsonAsync(
+            "/api/identity/auth/resend-email-confirmation",
+            new { email = "smtpfail_resend@example.com" },
             TestContext.Current.CancellationToken);
         string body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
         // Assert
-        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
-        Assert.Contains(EmailDelivery.FailedMessage, body, StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         AssertNoDetails(body);
     }
 

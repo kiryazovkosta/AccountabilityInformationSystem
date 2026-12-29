@@ -8,6 +8,11 @@
 		<TreatWarningAsErrors>true</TreatWarningAsErrors>
 		<EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
 		<LangVersion>latest</LangVersion>
+		<!-- AIS-023: check direct and transitive packages against the NuGet advisory feed on every restore,
+		     and fail the build on high (NU1903) and critical (NU1904) advisories. -->
+		<NuGetAudit>true</NuGetAudit>
+		<NuGetAuditMode>all</NuGetAuditMode>
+		<WarningsAsErrors>$(WarningsAsErrors);NU1903;NU1904</WarningsAsErrors>
 	</PropertyGroup>
 
 	<ItemGroup Condition="'$(MSBuildProjectExtension)' != '.dcproj'">
