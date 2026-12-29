@@ -28,7 +28,6 @@ using AccountabilityInformationSystem.Api.Shared.Constants;
 using AccountabilityInformationSystem.Api.Shared.Services.CurrentUserAccessing;
 using AccountabilityInformationSystem.Api.Shared.Services.DataProtecting;
 using AccountabilityInformationSystem.Api.Shared.Services.DataShaping;
-using AccountabilityInformationSystem.Api.Shared.Services.Encrypting;
 using AccountabilityInformationSystem.Api.Shared.Services.FileStoraging;
 using AccountabilityInformationSystem.Api.Shared.Services.Linking;
 using AccountabilityInformationSystem.Api.Shared.Services.Messaging;
@@ -157,6 +156,7 @@ public static class WebApplicationBuilderExtensions
             };
         });
         builder.Services.AddExceptionHandler<ValidationExceptionHandler>();
+        builder.Services.AddExceptionHandler<UniqueConstraintExceptionHandler>();
         builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
         return builder;
@@ -249,8 +249,6 @@ public static class WebApplicationBuilderExtensions
         builder.Services.AddScoped<UserContext>();
         builder.Services.AddSingleton<CurrentUserAccessor>();
 
-        builder.Services.Configure<EncryptionOptions>(builder.Configuration.GetSection("Encryption"));
-        builder.Services.AddTransient<EncryptionService>();
 
         builder.Services.Configure<SeedingOptions>(builder.Configuration.GetSection(SeedingOptions.SectionName));
         builder.Services.AddHostedService<ApplicationSeedingService>();
@@ -306,20 +304,23 @@ public static class WebApplicationBuilderExtensions
             options.Lockout.MaxFailedAccessAttempts = authProtection.MaxFailedAccessAttempts;
             options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(authProtection.LockoutMinutes);
 
-            options.Password.RequiredLength = 8;
-            options.Password.RequireDigit = true;
-            options.Password.RequireNonAlphanumeric = true;
-            options.Password.RequireLowercase = true;
-            options.Password.RequireUppercase = true;
+            PasswordPolicy.Apply(options.Password);
             
         })
             .AddEntityFrameworkStores<ApplicationIdentityDbContext>()
             .AddDefaultTokenProviders()
+            .AddTokenProvider<SingleUseAuthenticatorTokenProvider>(TokenOptions.DefaultAuthenticatorProvider)
             .AddUserStore<EncryptedUserStore<IdentityUser>>();
 
-        builder.Services.Configure<JwtAuthOptions>(builder.Configuration.GetSection("Jwt"));
+        // AIS-048: wrong settings stop the start with a message that names them, instead of breaking the first login.
+        builder.Services
+            .AddOptions<JwtAuthOptions>()
+            .BindConfiguration(JwtAuthOptions.SectionName)
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
 
-        JwtAuthOptions? jwtAuthOptions = builder.Configuration.GetSection("Jwt").Get<JwtAuthOptions>() ?? throw new Exception("Invalid or non exists jwt section!");
+        JwtAuthOptions jwtAuthOptions = builder.Configuration.GetSection(JwtAuthOptions.SectionName).Get<JwtAuthOptions>()
+            ?? throw new InvalidOperationException("The Jwt settings (Issuer, Audience, Key) are missing.");
 
         builder.Services
             .AddAuthentication(options =>
@@ -329,18 +330,7 @@ public static class WebApplicationBuilderExtensions
             })
             .AddJwtBearer(options =>
             {
-                options.TokenValidationParameters = new TokenValidationParameters
-                {
-                    ValidateIssuer = true, 
-                    ValidateAudience  = true,       
-                    ValidateLifetime = true, 
-                    ValidateIssuerSigningKey = true,
-
-                    ValidIssuer = jwtAuthOptions.Issuer,
-                    ValidAudience = jwtAuthOptions.Audience,
-                    IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtAuthOptions.Key)),
-                    NameClaimType = JwtRegisteredClaimNames.Name
-                };
+                options.TokenValidationParameters = AccessTokenValidation.CreateParameters(jwtAuthOptions);
 
                 options.Events = new JwtBearerEvents
                 {

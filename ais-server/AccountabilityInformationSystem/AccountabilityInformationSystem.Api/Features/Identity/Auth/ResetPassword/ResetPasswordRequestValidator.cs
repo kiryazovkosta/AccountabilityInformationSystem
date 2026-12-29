@@ -1,3 +1,4 @@
+using AccountabilityInformationSystem.Api.Features.Identity.Auth.Shared;
 using FluentValidation;
 
 namespace AccountabilityInformationSystem.Api.Features.Identity.Auth.ResetPassword;
@@ -16,7 +17,8 @@ internal sealed class ResetPasswordRequestValidator : AbstractValidator<ResetPas
 
         RuleFor(x => x.NewPassword)
             .NotEmpty()
-            .WithMessage("New password is required.");
+            .WithMessage("New password is required.")
+            .MustFollowPasswordPolicy("New password");
 
         RuleFor(x => x.ConfirmPassword)
             .NotEmpty()

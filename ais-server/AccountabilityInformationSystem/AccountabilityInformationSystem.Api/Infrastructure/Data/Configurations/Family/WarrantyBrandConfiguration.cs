@@ -16,6 +16,9 @@ public sealed class WarrantyBrandConfiguration : IEntityTypeConfiguration<Warran
 
         builder.Property(e => e.Name).HasMaxLength(EntitiesConstants.NameMaxLength);
 
+        builder.HasIndex(e => e.Name)
+            .IsUnique();
+
         builder.Property(e => e.Logo)
             .HasMaxLength(EntitiesConstants.WarrantyBrand.LogoMaxLength)
             .IsRequired(false);

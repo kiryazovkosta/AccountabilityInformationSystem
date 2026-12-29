@@ -1,3 +1,4 @@
+using AccountabilityInformationSystem.Api.Features.Identity.Auth.Shared;
 using AccountabilityInformationSystem.Api.Shared.Constants;
 using FluentValidation;
 
@@ -47,8 +48,7 @@ internal sealed class RegisterUserRequestValidator : AbstractValidator<RegisterU
         RuleFor(x => x.Password)
             .NotEmpty()
             .WithMessage("Password is required.")
-            .MinimumLength(6)
-            .WithMessage("Password must be at least 6 characters long.");
+            .MustFollowPasswordPolicy();
 
         RuleFor(x => x.ConfirmPassword)
             .NotEmpty()

@@ -37,3 +37,9 @@
 .warranty-image-item dt {
   font-weight: 600;
 }
+
+.warranty-file-link {
+  color: blue;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}

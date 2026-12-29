@@ -21,7 +21,13 @@ public sealed class ResetPasswordRequestHandler(
                 ResultFailureType.BadRequest);
         }
 
-        string token = Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(request.Code));
+        if (!IdentityCodes.TryDecode(request.Code, out string token))
+        {
+            return Result.Failure(
+                new Error(IdentityCodes.InvalidTokenCode, IdentityCodes.InvalidTokenMessage),
+                ResultFailureType.BadRequest);
+        }
+
         IdentityResult result = await userManager.ResetPasswordAsync(identityUser, token, request.NewPassword);
         if (!result.Succeeded)
         {

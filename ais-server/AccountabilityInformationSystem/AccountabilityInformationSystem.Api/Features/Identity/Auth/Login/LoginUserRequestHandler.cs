@@ -28,7 +28,8 @@ public class LoginUserRequestHandler(
     /// AIS-013: one answer for an unknown user, a wrong password, a missing code and a wrong code, so the
     /// response never tells an attacker that the password was right.
     /// </summary>
-    public const string InvalidCredentialsMessage = "Invalid username, password or authenticator code!";
+    public const string InvalidCredentialsMessage =
+        "Invalid username, password or authenticator code! Each authenticator code works only once.";
 
     private readonly JwtAuthOptions _jwtAuthOptions = options.Value;
     private readonly ITimeLimitedDataProtector _setupProtector =
@@ -127,6 +128,11 @@ public class LoginUserRequestHandler(
 
         await identityDbContext.RefreshTokens.AddAsync(refreshToken, cancellationToken);
         await identityDbContext.SaveChangesAsync(cancellationToken);
+
+        // AIS-045: sessions that ended without a logout would stay in the table forever.
+        await identityDbContext.RefreshTokens
+            .Where(rt => rt.UserId == identityUser.Id && rt.ExpiresAt < now)
+            .ExecuteDeleteAsync(cancellationToken);
 
         return Result<LoginUserResponse>.Success(
             new LoginUserResponse(AccessToken: response.AccessToken, RefreshToken: response.RefreshToken));

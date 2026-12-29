@@ -12,6 +12,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using AccountabilityInformationSystem.Api.Features.ExciseNoms.Shared.GetAll;
 using AccountabilityInformationSystem.Api.Features.ExciseNoms.Shared.Create;
+using AccountabilityInformationSystem.Api.Features.ExciseNoms.Shared.CreateBatch;
 using AccountabilityInformationSystem.Api.Features.ExciseNoms.Shared.Update;
 
 namespace AccountabilityInformationSystem.Api.Features.ExciseNoms.Shared;
@@ -80,6 +81,7 @@ public abstract class ExciseNomenclatureController<TEntity, TCreateRequest, TUpd
     }
 
     [HttpPost("batch")]
+    [RequestSizeLimit(CreateExciseNomenclatureBatchLimits.MaxRequestBytes)]
     [Authorize(Roles = $"{Role.Admin},{Role.FlowUser}")]
     [MapToApiVersion(1.0)]
     public async Task<IActionResult> CreateBatch(

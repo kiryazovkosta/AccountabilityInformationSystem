@@ -49,24 +49,30 @@
 
       <div class="flex gap-4">
         <label class="app-form-label flex-1">
-          Receipt:
+          Receipt (or PDF):
           <input type="file" class="app-form-input"
-            accept="image/*"
+            [accept]="receiptAccept"
+            [attr.aria-invalid]="ariaInvalidState(warrantyForm.receipt)"
             (change)="onFileChange($event, 'receipt')" />
+          <app-form-error [fieldRef]="warrantyForm.receipt" />
         </label>
 
         <label class="app-form-label flex-1">
           Front Image:
           <input type="file" class="app-form-input"
-            accept="image/*"
+            [accept]="photoAccept"
+            [attr.aria-invalid]="ariaInvalidState(warrantyForm.frontImage)"
             (change)="onFileChange($event, 'frontImage')" />
+          <app-form-error [fieldRef]="warrantyForm.frontImage" />
         </label>
 
         <label class="app-form-label flex-1">
           Back Image:
           <input type="file" class="app-form-input"
-            accept="image/*"
+            [accept]="photoAccept"
+            [attr.aria-invalid]="ariaInvalidState(warrantyForm.backImage)"
             (change)="onFileChange($event, 'backImage')" />
+          <app-form-error [fieldRef]="warrantyForm.backImage" />
         </label>
       </div>
 
