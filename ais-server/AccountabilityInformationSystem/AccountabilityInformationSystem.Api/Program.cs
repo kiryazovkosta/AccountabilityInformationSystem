@@ -29,8 +29,12 @@ WebApplication app = builder.Build();
 // Rate limits (AIS-004) partition by client IP, so take it from the App Service front end first.
 app.UseClientAddressFromProxy();
 app.MapDefaultEndpoints();
-app.MapOpenApi();
-app.MapScalarApiReference();
+if (OpenApiExposure.IsEnabled(app.Configuration, app.Environment))
+{
+    app.MapOpenApi();
+    app.MapScalarApiReference();
+}
+
 if (app.Environment.IsDevelopment())
 {
     await app.ApplyMigrationAsync();
