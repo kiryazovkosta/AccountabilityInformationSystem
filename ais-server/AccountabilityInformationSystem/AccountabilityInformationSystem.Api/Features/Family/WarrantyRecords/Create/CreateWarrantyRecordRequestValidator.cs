@@ -23,17 +23,20 @@ internal sealed class CreateWarrantyRecordRequestValidator : AbstractValidator<C
         RuleFor(x => x.Receipt)
             .MaxFileSize(2 * 1024 * 1024)
             .AllowedExtensions([".jpg", ".jpeg", ".png", ".pdf"])
-            .AllowedContentTypes(["image/jpeg", "image/png", "application/pdf"]);
+            .AllowedContentTypes(["image/jpeg", "image/png", "application/pdf"])
+            .HasMatchingFileSignature(["image/jpeg", "image/png", "application/pdf"]);
 
         RuleFor(x => x.FrontImage)
             .MaxFileSize(2 * 1024 * 1024)
             .AllowedExtensions([".jpg", ".jpeg", ".png"])
-            .AllowedContentTypes(["image/jpeg", "image/png"]);
+            .AllowedContentTypes(["image/jpeg", "image/png"])
+            .HasMatchingFileSignature(["image/jpeg", "image/png"]);
 
         RuleFor(x => x.BackImage)
             .MaxFileSize(2 * 1024 * 1024)
             .AllowedExtensions([".jpg", ".jpeg", ".png" ])
-            .AllowedContentTypes(["image/jpeg", "image/png"]);
+            .AllowedContentTypes(["image/jpeg", "image/png"])
+            .HasMatchingFileSignature(["image/jpeg", "image/png"]);
 
         RuleFor(x => x.Duration)
             .GreaterThanOrEqualTo(1)

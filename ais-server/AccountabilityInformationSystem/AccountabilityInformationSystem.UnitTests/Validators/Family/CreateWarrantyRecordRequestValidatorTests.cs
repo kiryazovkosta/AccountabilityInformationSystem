@@ -256,14 +256,91 @@ public class CreateWarrantyRecordRequestValidatorTests
             return null;
         }
 
+        // A real PNG signature, because the validator checks the bytes (AIS-018). The stream is left open
+        // for the validator to read; it is only memory.
         byte[] buffer = new byte[2 * 1024 * 14];
-        using MemoryStream stream = new(buffer);
-        IFormFile invalidFile = new FormFile(stream, 0, stream.Length, fileProperty, "image.png")
+        PngSignature.CopyTo(buffer, 0);
+        MemoryStream stream = new(buffer);
+        IFormFile validFile = new FormFile(stream, 0, stream.Length, fileProperty, "image.png")
         {
             Headers = new HeaderDictionary(),
             ContentType = "image/png"
         };
 
-        return invalidFile;
+        return validFile;
     }
+
+    private static readonly byte[] PngSignature = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
+
+    [Theory]
+    [InlineData(nameof(CreateWarrantyRecordRequest.Receipt))]
+    [InlineData(nameof(CreateWarrantyRecordRequest.FrontImage))]
+    [InlineData(nameof(CreateWarrantyRecordRequest.BackImage))]
+    public async Task Validate_ShouldFailed_WhenFileBytesAreNotAnImage(string fileProperty)
+    {
+        // Arrange (AIS-018: HTML renamed to .png with a png Content-Type)
+        using MemoryStream stream = new("<html><script>alert(1)</script></html>"u8.ToArray());
+        IFormFile fakePng = new FormFile(stream, 0, stream.Length, fileProperty, "image.png")
+        {
+            Headers = new HeaderDictionary(),
+            ContentType = "image/png"
+        };
+        CreateWarrantyRecordRequest request = RequestWithFile(fileProperty, fakePng);
+
+        // Act
+        ValidationResult validationResult = await _validator.ValidateAsync(request, CancellationToken.None);
+
+        // Assert
+        Assert.False(validationResult.IsValid);
+        Assert.Contains(fileProperty, validationResult.Errors.Select(e => e.PropertyName));
+    }
+
+    [Fact]
+    public async Task Validate_ShouldFailed_WhenDeclaredTypeDoesNotMatchTheBytes()
+    {
+        // Arrange: PDF bytes sent as image/png
+        using MemoryStream stream = new("%PDF-1.7\n"u8.ToArray());
+        IFormFile file = new FormFile(stream, 0, stream.Length, nameof(CreateWarrantyRecordRequest.Receipt), "receipt.png")
+        {
+            Headers = new HeaderDictionary(),
+            ContentType = "image/png"
+        };
+
+        // Act
+        ValidationResult validationResult = await _validator.ValidateAsync(
+            RequestWithFile(nameof(CreateWarrantyRecordRequest.Receipt), file), CancellationToken.None);
+
+        // Assert
+        Assert.False(validationResult.IsValid);
+    }
+
+    [Fact]
+    public async Task Validate_ShouldSuccess_WhenReceiptIsARealPdf()
+    {
+        // Arrange
+        using MemoryStream stream = new("%PDF-1.7\n%binary"u8.ToArray());
+        IFormFile pdf = new FormFile(stream, 0, stream.Length, nameof(CreateWarrantyRecordRequest.Receipt), "receipt.pdf")
+        {
+            Headers = new HeaderDictionary(),
+            ContentType = "application/pdf"
+        };
+
+        // Act
+        ValidationResult validationResult = await _validator.ValidateAsync(
+            RequestWithFile(nameof(CreateWarrantyRecordRequest.Receipt), pdf), CancellationToken.None);
+
+        // Assert
+        Assert.True(validationResult.IsValid);
+    }
+
+    private static CreateWarrantyRecordRequest RequestWithFile(string fileProperty, IFormFile file) => new()
+    {
+        Duration = 12,
+        Model = "X-One",
+        PurchaseDate = new DateOnly(2025, 1, 1),
+        WarrantyBrandId = "wb_019eca4b-fd91-7b37-94f6-9555be5af9cb",
+        Receipt = fileProperty == nameof(CreateWarrantyRecordRequest.Receipt) ? file : null,
+        FrontImage = fileProperty == nameof(CreateWarrantyRecordRequest.FrontImage) ? file : null,
+        BackImage = fileProperty == nameof(CreateWarrantyRecordRequest.BackImage) ? file : null
+    };
 }
