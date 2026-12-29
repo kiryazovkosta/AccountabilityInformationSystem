@@ -41,6 +41,11 @@ public sealed class ApplicationIdentityDbContext(DbContextOptions<ApplicationIde
 
             entity.HasIndex(e => e.Token).IsUnique();
 
+            entity.Property(e => e.PreviousToken)
+                .HasMaxLength(EntitiesConstants.TokenMaxlength);
+
+            entity.HasIndex(e => e.PreviousToken);
+
             entity.HasOne(e => e.User)
                 .WithMany()
                 .HasForeignKey(e => e.UserId)

@@ -32,6 +32,16 @@ namespace AccountabilityInformationSystem.Api.Infrastructure.Migrations.Identity
                     b.Property<DateTime>("ExpiresAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("PreviousToken")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime?>("RotatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("SessionStartedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("Token")
                         .IsRequired()
                         .HasMaxLength(1000)
@@ -43,6 +53,8 @@ namespace AccountabilityInformationSystem.Api.Infrastructure.Migrations.Identity
                         .HasColumnType("nvarchar(450)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("PreviousToken");
 
                     b.HasIndex("Token")
                         .IsUnique();
