@@ -39,7 +39,7 @@ public sealed class EndpointAccessMatrixTests(AisWithAutoEmailConfirmWebApplicat
         ["POST /api/identity/auth/2fa/new-device"] = Anonymous,
         ["POST /api/identity/auth/forgot-password"] = Anonymous,
         ["POST /api/identity/auth/reset-password"] = Anonymous,
-        ["GET /api/identity/auth/resend-email-confirmation"] = Anonymous,
+        ["POST /api/identity/auth/resend-email-confirmation"] = Anonymous,
         ["GET /api/identity/auth/csrf-token"] = Anonymous,
         ["POST /api/identity/auth/logout"] = Anonymous,
 
