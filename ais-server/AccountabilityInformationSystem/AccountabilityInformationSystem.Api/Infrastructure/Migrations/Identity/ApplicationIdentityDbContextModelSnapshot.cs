@@ -18,18 +18,28 @@ namespace AccountabilityInformationSystem.Api.Infrastructure.Migrations.Identity
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("identity")
-                .HasAnnotation("ProductVersion", "10.0.0-rc.2.25502.107")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("AccountabilityInformationSystem.Api.Entities.Identity.RefreshToken", b =>
+            modelBuilder.Entity("AccountabilityInformationSystem.Api.Domain.Entities.Identity.RefreshToken", b =>
                 {
                     b.Property<string>("Id")
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
                     b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PreviousToken")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime?>("RotatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("SessionStartedAt")
                         .HasColumnType("datetime2");
 
                     b.Property<string>("Token")
@@ -44,12 +54,33 @@ namespace AccountabilityInformationSystem.Api.Infrastructure.Migrations.Identity
 
                     b.HasKey("Id");
 
+                    b.HasIndex("PreviousToken");
+
                     b.HasIndex("Token")
                         .IsUnique();
 
                     b.HasIndex("UserId");
 
                     b.ToTable("RefreshTokens", "identity");
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("FriendlyName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Xml")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("DataProtectionKeys", "identity");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
@@ -250,7 +281,7 @@ namespace AccountabilityInformationSystem.Api.Infrastructure.Migrations.Identity
                     b.ToTable("AspNetUserTokens", "identity");
                 });
 
-            modelBuilder.Entity("AccountabilityInformationSystem.Api.Entities.Identity.RefreshToken", b =>
+            modelBuilder.Entity("AccountabilityInformationSystem.Api.Domain.Entities.Identity.RefreshToken", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", "User")
                         .WithMany()

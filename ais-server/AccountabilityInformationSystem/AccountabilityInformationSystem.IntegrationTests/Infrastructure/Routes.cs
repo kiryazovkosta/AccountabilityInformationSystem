@@ -15,6 +15,7 @@ public static class Routes
         public const string ForgotPassword = "/api/identity/auth/forgot-password";
         public const string ResetPassword = "/api/identity/auth/reset-password";
         public const string ChangePassword = "/api/identity/auth/change-password";
+        public const string ResendEmailConfirmation = "/api/identity/auth/resend-email-confirmation";
     }
 
     public static class TwoFactor
