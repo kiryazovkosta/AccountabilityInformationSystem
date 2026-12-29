@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { form, FormField, required, submit } from '@angular/forms/signals'
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -7,6 +7,9 @@ import { AuthService } from '../../core/auth/auth.service';
 import { HttpErrorService } from '../../core/http/http-error.service';
 import { APP_ROUTES } from '../../core/app-routes';
 import { TwoFactorSetupStore } from '../two-factor-setup.store';
+
+/** Error code the API sends with 403 when the account's email is not confirmed yet. */
+export const EMAIL_NOT_CONFIRMED = 'ErrorCodes.EmailNotConfirmed';
 
 @Component({
   selector: 'app-login',
@@ -39,6 +42,11 @@ export class Login {
   });
 
   readonly Paths = APP_ROUTES;
+
+  /** The server refuses sign-in until the email is confirmed (AIS-005); offer a new confirmation email. */
+  protected readonly emailNotConfirmed = computed(() =>
+    Object.hasOwn(this.httpErrorService.currentError()?.errors ?? {}, EMAIL_NOT_CONFIRMED)
+  );
 
   async onSubmit() {
     this.httpErrorService.clear();

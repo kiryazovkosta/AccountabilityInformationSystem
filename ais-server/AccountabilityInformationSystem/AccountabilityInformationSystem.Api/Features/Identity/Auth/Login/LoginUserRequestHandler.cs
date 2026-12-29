@@ -20,6 +20,10 @@ public class LoginUserRequestHandler(
     IDataProtectionProvider dataProtectionProvider,
     TimeProvider timeProvider)
 {
+    public const string EmailNotConfirmedCode = "ErrorCodes.EmailNotConfirmed";
+    public const string EmailNotConfirmedMessage =
+        "Please confirm your email address before signing in. Check your inbox, or request a new confirmation email.";
+
     private readonly JwtAuthOptions _jwtAuthOptions = options.Value;
     private readonly ITimeLimitedDataProtector _setupProtector =
         dataProtectionProvider.CreateProtector("TwoFactorSetupToken").ToTimeLimitedDataProtector();
@@ -36,6 +40,15 @@ public class LoginUserRequestHandler(
                 ResultFailureType.Unauthorized);
         }
 
+        // AIS-005: CheckPasswordAsync ignores SignIn.RequireConfirmedEmail, so enforce it here. Only a caller who
+        // knows the password learns that the email is unconfirmed.
+        if (userManager.Options.SignIn.RequireConfirmedEmail && !await userManager.IsEmailConfirmedAsync(identityUser))
+        {
+            return Result<LoginUserResponse>.Failure(
+                new Error(EmailNotConfirmedCode, EmailNotConfirmedMessage),
+                ResultFailureType.Forbidden);
+        }
+
         if (!identityUser.TwoFactorEnabled)
         {
             User? appUser = await applicationDbContext.Users
@@ -43,7 +56,7 @@ public class LoginUserRequestHandler(
 
             if (appUser?.Enable2Fa == true)
             {
-                if (!identityUser.EmailConfirmed)
+                if (!await userManager.IsEmailConfirmedAsync(identityUser))
                 {
                     return Result<LoginUserResponse>.Failure(
                         new Error("ErrorCodes.Forbidden", "Email must be confirmed before setting up two-factor authentication."),

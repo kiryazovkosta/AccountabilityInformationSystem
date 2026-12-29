@@ -3,7 +3,12 @@
     <h1 class="app-header-1">Login</h1>
     <h3 class="app-header-3">Use this form to login if you have account</h3>
     @if (httpErrorService.errorDetail()) {
-      <div class="error-summary" role="alert">{{httpErrorService.errorDetail()}}</div>
+      <div class="error-summary" role="alert">
+        {{httpErrorService.errorDetail()}}
+        @if (emailNotConfirmed()) {
+          <a class="link" [routerLink]="Paths.RESEND_CONFIRMATION">Send a new confirmation email</a>
+        }
+      </div>
     }
     <form class="app-form">
       <label class="app-form-label">
