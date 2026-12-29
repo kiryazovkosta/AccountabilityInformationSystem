@@ -115,4 +115,32 @@ public class AisAuthWebApplicationFactory : WebApplicationFactory<Program>, IAsy
 
         return client;
     }
+
+    /// <summary>
+    /// Signs in as <paramref name="username"/> after adding the user to <paramref name="role"/>,
+    /// so the access token carries the role claim.
+    /// </summary>
+    public async Task<HttpClient> CreateAuthenticatedClientInRoleAsync(
+        string role,
+        string username = "masterdataadmin",
+        string password = "K0st@123!")
+    {
+        await CreateAuthenticatedClientWithout2FaAsync(username, password);
+
+        using (IServiceScope scope = Services.CreateScope())
+        {
+            UserManager<IdentityUser> userManager = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>();
+            IdentityUser identityUser = (await userManager.FindByNameAsync(username))!;
+            if (!await userManager.IsInRoleAsync(identityUser, role))
+            {
+                IdentityResult result = await userManager.AddToRoleAsync(identityUser, role);
+                if (!result.Succeeded)
+                {
+                    throw new InvalidOperationException($"Could not add {username} to {role}.");
+                }
+            }
+        }
+
+        return await CreateAuthenticatedClientWithout2FaAsync(username, password);
+    }
 }

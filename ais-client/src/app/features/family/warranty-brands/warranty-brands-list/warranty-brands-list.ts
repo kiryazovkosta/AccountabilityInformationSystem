@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { WarrantyBrandsService } from '../services/warranty-brands.service';
 import { ConfirmDialogService } from '../../../../shared/confirm-dialog/confirm-dialog-service';
+import { AuthService } from '../../../../core/auth/auth.service';
 
 @Component({
   selector: 'app-warranty-brands-list',
@@ -13,6 +14,8 @@ export class WarrantyBrandsList {
   readonly #router = inject(Router);
   readonly #confirmDialogService = inject(ConfirmDialogService);
   protected readonly warrantyBrandsService = inject(WarrantyBrandsService);
+  /** Only an Admin may delete a brand, because every user's records share it. */
+  protected readonly canDelete = inject(AuthService).isAdministrator;
 
   protected onCreate(): void {
     this.#router.navigate(['/family/warranty-brands/create']);

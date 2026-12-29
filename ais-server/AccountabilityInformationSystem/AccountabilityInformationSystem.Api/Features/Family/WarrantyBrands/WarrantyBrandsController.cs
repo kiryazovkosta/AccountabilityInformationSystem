@@ -1,5 +1,6 @@
 using System.Dynamic;
 using AccountabilityInformationSystem.Api.Domain.Entities.Abstraction;
+using AccountabilityInformationSystem.Api.Domain.Entities.Identity;
 using AccountabilityInformationSystem.Api.Features.Family.WarrantyBrands.Create;
 using AccountabilityInformationSystem.Api.Features.Family.WarrantyBrands.Delete;
 using AccountabilityInformationSystem.Api.Features.Family.WarrantyBrands.GetAll;
@@ -60,6 +61,7 @@ public sealed class WarrantyBrandsController(IMessageBus bus) : ApiController
     }
 
     [HttpDelete("{id}")]
+    [Authorize(Roles = Role.Admin)]
     public async Task<IActionResult> DeleteWarrantyBrand(string id, CancellationToken cancellationToken)
     {
         Result result = await bus.InvokeAsync<Result>(new DeleteWarrantyBrandRequest(id), cancellationToken);

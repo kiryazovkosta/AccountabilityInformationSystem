@@ -1,6 +1,7 @@
 using System.Dynamic;
 using AccountabilityInformationSystem.Api.Domain.Entities.Abstraction;
 using AccountabilityInformationSystem.Api.Domain.Entities.Flow;
+using AccountabilityInformationSystem.Api.Domain.Entities.Identity;
 using AccountabilityInformationSystem.Api.Features.Warehouses.Create;
 using AccountabilityInformationSystem.Api.Features.Warehouses.Delete;
 using AccountabilityInformationSystem.Api.Features.Warehouses.GetAll;
@@ -50,6 +51,7 @@ public sealed class WarehousesController(IMessageBus bus) : ApiController
     }
 
     [HttpPost]
+    [Authorize(Roles = $"{Role.Admin},{Role.FlowUser}")]
     public async Task<IActionResult> CreateWarehouse(
         [FromBody] CreateWarehouseRequest request,
         IValidator<CreateWarehouseRequest> validator,
@@ -66,6 +68,7 @@ public sealed class WarehousesController(IMessageBus bus) : ApiController
     }
 
     [HttpPut("{id}")]
+    [Authorize(Roles = $"{Role.Admin},{Role.FlowUser}")]
     public async Task<IActionResult> UpdateWarehouse(
         string id,
         [FromBody] UpdateWarehouseRequest request,
@@ -79,6 +82,7 @@ public sealed class WarehousesController(IMessageBus bus) : ApiController
     }
 
     [HttpDelete("{id}")]
+    [Authorize(Roles = $"{Role.Admin},{Role.FlowUser}")]
     public async Task<IActionResult> DeleteWarehouse(string id, CancellationToken cancellationToken)
     {
         Result result = await bus.InvokeAsync<Result>(new DeleteWarehouseRequest(id), cancellationToken);

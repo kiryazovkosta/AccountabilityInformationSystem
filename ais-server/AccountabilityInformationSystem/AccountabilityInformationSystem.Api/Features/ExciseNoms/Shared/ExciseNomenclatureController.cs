@@ -1,5 +1,6 @@
 using System.Dynamic;
 using AccountabilityInformationSystem.Api.Domain.Entities.Abstraction;
+using AccountabilityInformationSystem.Api.Domain.Entities.Identity;
 using AccountabilityInformationSystem.Api.Features.ExciseNoms.Shared.GetById;
 using AccountabilityInformationSystem.Api.Features.ExciseNoms.Shared.ToggleStatus;
 using AccountabilityInformationSystem.Api.Shared.Extensions;
@@ -52,6 +53,7 @@ public abstract class ExciseNomenclatureController<TEntity, TCreateRequest, TUpd
     }
 
     [HttpPost]
+    [Authorize(Roles = $"{Role.Admin},{Role.FlowUser}")]
     [MapToApiVersion(1.0)]
     public async Task<IActionResult> Create(
         [FromBody] TCreateRequest request,
@@ -77,6 +79,7 @@ public abstract class ExciseNomenclatureController<TEntity, TCreateRequest, TUpd
     }
 
     [HttpPost("batch")]
+    [Authorize(Roles = $"{Role.Admin},{Role.FlowUser}")]
     [MapToApiVersion(1.0)]
     public async Task<IActionResult> CreateBatch(
         [FromBody] CreateExciseNomenclatureBatchRequest<TCreateRequest> request,
@@ -93,6 +96,7 @@ public abstract class ExciseNomenclatureController<TEntity, TCreateRequest, TUpd
     }
 
     [HttpPut("{id}")]
+    [Authorize(Roles = $"{Role.Admin},{Role.FlowUser}")]
     [MapToApiVersion(1.0)]
     public async Task<IActionResult> Update(
         string id,
@@ -108,6 +112,7 @@ public abstract class ExciseNomenclatureController<TEntity, TCreateRequest, TUpd
     }
 
     [HttpPatch("{id}/toggle-status")]
+    [Authorize(Roles = $"{Role.Admin},{Role.FlowUser}")]
     [MapToApiVersion(1.0)]
     public async Task<IActionResult> ToggleStatus(
         string id,

@@ -1,5 +1,6 @@
 ﻿using System.Net;
 using System.Net.Http.Json;
+using AccountabilityInformationSystem.Api.Domain.Entities.Identity;
 using AccountabilityInformationSystem.Api.Features.Warehouses.Create;
 using AccountabilityInformationSystem.IntegrationTests.Infrastructure;
 
@@ -12,7 +13,7 @@ public sealed class CreateWarehouseTests(AisWithAutoEmailConfirmWebApplicationFa
     public async Task CreateWarehouse_ShouldSuccess_WithValidParameters()
     {
         // Arrange
-        HttpClient client = await factory.CreateAuthenticatedClientWithout2FaAsync();
+        HttpClient client = await factory.CreateAuthenticatedClientInRoleAsync(Role.Admin);
         CreateWarehouseRequest request = new()
         {
             Name = "WH01",
@@ -38,7 +39,7 @@ public sealed class CreateWarehouseTests(AisWithAutoEmailConfirmWebApplicationFa
     public async Task CreateWarehouse_ShouldFailed_WithInvalidParameters()
     {
         // Arrange
-        HttpClient client = await factory.CreateAuthenticatedClientWithout2FaAsync();
+        HttpClient client = await factory.CreateAuthenticatedClientInRoleAsync(Role.Admin);
         CreateWarehouseRequest request = new()
         {
             Name = "WH01",
@@ -64,7 +65,7 @@ public sealed class CreateWarehouseTests(AisWithAutoEmailConfirmWebApplicationFa
     public async Task CreateWarehouse_ShouldFailed_WithWahehouseNameIsNotUnique()
     {
         // Arrange
-        HttpClient client = await factory.CreateAuthenticatedClientWithout2FaAsync();
+        HttpClient client = await factory.CreateAuthenticatedClientInRoleAsync(Role.Admin);
         CreateWarehouseRequest request = new()
         {
             Name = "WH02",
