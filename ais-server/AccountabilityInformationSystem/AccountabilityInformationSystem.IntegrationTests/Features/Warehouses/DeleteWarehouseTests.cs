@@ -1,6 +1,7 @@
 using System;
 using System.Net;
 using System.Net.Http.Json;
+using AccountabilityInformationSystem.Api.Domain.Entities.Identity;
 using AccountabilityInformationSystem.Api.Domain.Entities.Flow;
 using AccountabilityInformationSystem.Api.Features.Warehouses.Create;
 using AccountabilityInformationSystem.Api.Features.Warehouses.Shared;
@@ -17,7 +18,7 @@ public sealed class DeleteWarehouseTests(AisWithAutoEmailConfirmWebApplicationFa
     public async Task DeleteWarehouse_ShouldSucceed_WhenWarehouseHasNoIkunks()
     {
         // Arrange
-        HttpClient client = await factory.CreateAuthenticatedClientWithout2FaAsync();
+        HttpClient client = await factory.CreateAuthenticatedClientInRoleAsync(Role.Admin);
         string warehouseId = await CreateWarehouseAsync(client);
 
         // Act
@@ -33,7 +34,7 @@ public sealed class DeleteWarehouseTests(AisWithAutoEmailConfirmWebApplicationFa
     public async Task DeleteWarehouse_ShouldFail_WhenWarehouseHasAssociatedIkunks()
     {
         // Arrange — this is the "Cannot delete warehouse with associated ikunks!" guard rule.
-        HttpClient client = await factory.CreateAuthenticatedClientWithout2FaAsync();
+        HttpClient client = await factory.CreateAuthenticatedClientInRoleAsync(Role.Admin);
         string warehouseId = await CreateWarehouseAsync(client);
         await SeedIkunkAsync(warehouseId);
 
@@ -50,7 +51,7 @@ public sealed class DeleteWarehouseTests(AisWithAutoEmailConfirmWebApplicationFa
     public async Task DeleteWarehouse_ShouldFail_WhenWarehouseDoesNotExist()
     {
         // Arrange
-        HttpClient client = await factory.CreateAuthenticatedClientWithout2FaAsync();
+        HttpClient client = await factory.CreateAuthenticatedClientInRoleAsync(Role.Admin);
         string nonExistingWarehouseId = $"wh_{Guid.NewGuid():N}";
 
         // Act

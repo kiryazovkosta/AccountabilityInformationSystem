@@ -1,6 +1,7 @@
 using System;
 using System.Net;
 using System.Net.Http.Json;
+using AccountabilityInformationSystem.Api.Domain.Entities.Identity;
 using AccountabilityInformationSystem.Api.Features.ProductTypes.Create;
 using AccountabilityInformationSystem.IntegrationTests.Infrastructure;
 
@@ -13,7 +14,7 @@ public sealed class CreateProductTypeTests(AisWithAutoEmailConfirmWebApplication
     public async Task CreateProductType_ShouldSucceed_WithValidParameters()
     {
         // Arrange
-        HttpClient client = await factory.CreateAuthenticatedClientWithout2FaAsync();
+        HttpClient client = await factory.CreateAuthenticatedClientInRoleAsync(Role.Admin);
         CreateProductTypeRequest request = new()
         {
             Name = $"PT-{Guid.NewGuid():N}",
@@ -34,7 +35,7 @@ public sealed class CreateProductTypeTests(AisWithAutoEmailConfirmWebApplication
     public async Task CreateProductType_ShouldFail_WithInvalidParameters()
     {
         // Arrange
-        HttpClient client = await factory.CreateAuthenticatedClientWithout2FaAsync();
+        HttpClient client = await factory.CreateAuthenticatedClientInRoleAsync(Role.Admin);
         CreateProductTypeRequest request = new()
         {
             Name = string.Empty,
@@ -55,7 +56,7 @@ public sealed class CreateProductTypeTests(AisWithAutoEmailConfirmWebApplication
     public async Task CreateProductType_ShouldFail_WithDuplicateName()
     {
         // Arrange
-        HttpClient client = await factory.CreateAuthenticatedClientWithout2FaAsync();
+        HttpClient client = await factory.CreateAuthenticatedClientInRoleAsync(Role.Admin);
         CreateProductTypeRequest request = new()
         {
             Name = $"PT-DUP-{Guid.NewGuid():N}",

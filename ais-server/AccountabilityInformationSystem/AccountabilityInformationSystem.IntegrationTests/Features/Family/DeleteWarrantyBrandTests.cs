@@ -1,6 +1,7 @@
 using System;
 using System.Net;
 using AccountabilityInformationSystem.Api.Domain.Entities.Family.Warranty;
+using AccountabilityInformationSystem.Api.Domain.Entities.Identity;
 using AccountabilityInformationSystem.Api.Infrastructure.Data;
 using AccountabilityInformationSystem.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -15,7 +16,7 @@ public sealed class DeleteWarrantyBrandTests(AisWithAutoEmailConfirmWebApplicati
     public async Task DeleteWarrantyBrand_ShouldSucceed_WhenBrandHasNoWarrantyRecords()
     {
         // Arrange
-        HttpClient client = await factory.CreateAuthenticatedClientWithout2FaAsync();
+        HttpClient client = await factory.CreateAuthenticatedClientInRoleAsync(Role.Admin);
         string warrantyBrandId = await SeedWarrantyBrandAsync();
 
         // Act
@@ -31,7 +32,7 @@ public sealed class DeleteWarrantyBrandTests(AisWithAutoEmailConfirmWebApplicati
     public async Task DeleteWarrantyBrand_ShouldFail_WhenBrandIsStillUsedByWarrantyRecord()
     {
         // Arrange — this is the "still used by existing warranty records and cannot be deleted" guard rule.
-        HttpClient client = await factory.CreateAuthenticatedClientWithout2FaAsync();
+        HttpClient client = await factory.CreateAuthenticatedClientInRoleAsync(Role.Admin);
         string warrantyBrandId = await SeedWarrantyBrandAsync();
         await SeedWarrantyRecordAsync(warrantyBrandId);
 
@@ -48,7 +49,7 @@ public sealed class DeleteWarrantyBrandTests(AisWithAutoEmailConfirmWebApplicati
     public async Task DeleteWarrantyBrand_ShouldFail_WhenBrandDoesNotExist()
     {
         // Arrange
-        HttpClient client = await factory.CreateAuthenticatedClientWithout2FaAsync();
+        HttpClient client = await factory.CreateAuthenticatedClientInRoleAsync(Role.Admin);
         string nonExistingWarrantyBrandId = $"wb_{Guid.NewGuid():N}";
 
         // Act

@@ -1,5 +1,6 @@
 using System.Dynamic;
 using AccountabilityInformationSystem.Api.Domain.Entities.Abstraction;
+using AccountabilityInformationSystem.Api.Domain.Entities.Identity;
 using AccountabilityInformationSystem.Api.Features.ProductTypes.Create;
 using AccountabilityInformationSystem.Api.Features.ProductTypes.GetAll;
 using AccountabilityInformationSystem.Api.Features.ProductTypes.GetById;
@@ -49,6 +50,7 @@ public sealed class ProductTypesController(
     }
 
     [HttpPost]
+    [Authorize(Roles = $"{Role.Admin},{Role.FlowUser}")]
     public async Task<IActionResult> CreateProductType(
         [FromBody] CreateProductTypeRequest request,
         IValidator<CreateProductTypeRequest> validator,

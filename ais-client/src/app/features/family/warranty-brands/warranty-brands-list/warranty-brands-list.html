@@ -25,7 +25,9 @@
               <td>
                 <div class="app-action-buttons">
                   <button type="button" class="app-action-button" (click)="onView(brand.id)">View</button>
-                  <button type="button" class="app-action-button-danger" (click)="onDelete(brand.id)">Delete</button>
+                  @if (canDelete()) {
+                    <button type="button" class="app-action-button-danger" (click)="onDelete(brand.id)">Delete</button>
+                  }
                 </div>
               </td>
               <td>{{ brand.name }}</td>
