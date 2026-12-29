@@ -21,6 +21,9 @@ public sealed class BrandNameConfiguration : IEntityTypeConfiguration<BrandName>
             .IsRequired()
             .HasMaxLength(EntitiesConstants.BrandNameConstants.CodeLength);
 
+        builder.HasIndex(e => e.Code)
+            .IsUnique();
+
         builder.Property(e => e.DescriptionBg)
             .IsRequired()
             .HasMaxLength(EntitiesConstants.ExciseDescriptionMaxLength);

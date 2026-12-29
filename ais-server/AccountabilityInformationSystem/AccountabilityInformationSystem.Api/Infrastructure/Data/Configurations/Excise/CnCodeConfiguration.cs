@@ -21,6 +21,9 @@ public sealed class CnCodeConfiguration : IEntityTypeConfiguration<CnCode>
             .IsRequired()
             .HasMaxLength(EntitiesConstants.CnCodeConstants.CodeLength);
 
+        builder.HasIndex(e => e.Code)
+            .IsUnique();
+
         builder.Property(e => e.DescriptionBg)
             .IsRequired()
             .HasMaxLength(EntitiesConstants.ExciseDescriptionMaxLength);
