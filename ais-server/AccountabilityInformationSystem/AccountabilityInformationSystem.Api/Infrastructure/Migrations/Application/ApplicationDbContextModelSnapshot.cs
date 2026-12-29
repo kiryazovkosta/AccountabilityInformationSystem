@@ -18,7 +18,7 @@ namespace AccountabilityInformationSystem.Api.Infrastructure.Migrations.Applicat
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("ais")
-                .HasAnnotation("ProductVersion", "10.0.9")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -271,6 +271,10 @@ namespace AccountabilityInformationSystem.Api.Infrastructure.Migrations.Applicat
                     b.Property<string>("ModifiedBy")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("OwnerId")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
                     b.Property<DateOnly>("PurchaseDate")
                         .HasColumnType("date");
 
@@ -288,6 +292,8 @@ namespace AccountabilityInformationSystem.Api.Infrastructure.Migrations.Applicat
                     b.HasIndex("BackImageId");
 
                     b.HasIndex("FrontImageId");
+
+                    b.HasIndex("OwnerId");
 
                     b.HasIndex("ReceiptId");
 
@@ -804,6 +810,11 @@ namespace AccountabilityInformationSystem.Api.Infrastructure.Migrations.Applicat
                         .WithMany()
                         .HasForeignKey("FrontImageId");
 
+                    b.HasOne("AccountabilityInformationSystem.Api.Domain.Entities.Identity.User", "Owner")
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.HasOne("AccountabilityInformationSystem.Api.Domain.Entities.Common.StorageFile", "Receipt")
                         .WithMany()
                         .HasForeignKey("ReceiptId");
@@ -817,6 +828,8 @@ namespace AccountabilityInformationSystem.Api.Infrastructure.Migrations.Applicat
                     b.Navigation("BackImage");
 
                     b.Navigation("FrontImage");
+
+                    b.Navigation("Owner");
 
                     b.Navigation("Receipt");
 
