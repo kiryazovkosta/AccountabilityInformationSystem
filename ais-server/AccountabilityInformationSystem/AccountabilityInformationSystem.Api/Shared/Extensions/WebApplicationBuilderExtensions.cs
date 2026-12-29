@@ -25,6 +25,7 @@ using AccountabilityInformationSystem.Api.Middleware;
 using AccountabilityInformationSystem.Api.Settings;
 using AccountabilityInformationSystem.Api.Shared.Constants;
 using AccountabilityInformationSystem.Api.Shared.Services.CurrentUserAccessing;
+using AccountabilityInformationSystem.Api.Shared.Services.DataProtecting;
 using AccountabilityInformationSystem.Api.Shared.Services.DataShaping;
 using AccountabilityInformationSystem.Api.Shared.Services.Encrypting;
 using AccountabilityInformationSystem.Api.Shared.Services.FileStoraging;
@@ -43,6 +44,8 @@ using Mapster;
 using MapsterMapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
+using Microsoft.AspNetCore.DataProtection.Repositories;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.UI.Services;
 using Microsoft.AspNetCore.Mvc;
@@ -271,7 +274,25 @@ public static class WebApplicationBuilderExtensions
 
     public static WebApplicationBuilder AddAuthenticationServices(this WebApplicationBuilder builder)
     {
-        builder.Services.AddDataProtection().SetApplicationName(ApplicationConstants.ApplicationName);
+        // AIS-007: keep the key ring in the database. It encrypts the stored authenticator secrets, so losing it
+        // (new app, slot swap, container) would lock every 2FA user out. Keys from the old file-system folder are
+        // copied in on first use.
+        builder.Services.AddDataProtection()
+            .SetApplicationName(ApplicationConstants.ApplicationName)
+            .PersistKeysToDbContext<ApplicationIdentityDbContext>();
+        string? legacyKeysDirectory = DataProtectionKeyStore.ResolveLegacyDirectory(builder.Configuration, Environment.GetEnvironmentVariable);
+        if (legacyKeysDirectory is not null && Directory.Exists(legacyKeysDirectory))
+        {
+            builder.Services.AddSingleton<IConfigureOptions<KeyManagementOptions>>(services =>
+                new ConfigureOptions<KeyManagementOptions>(options =>
+                {
+                    ILoggerFactory loggerFactory = services.GetRequiredService<ILoggerFactory>();
+                    options.XmlRepository = new LegacyKeyImportingXmlRepository(
+                        options.XmlRepository!,
+                        new FileSystemXmlRepository(new DirectoryInfo(legacyKeysDirectory), loggerFactory),
+                        loggerFactory.CreateLogger<LegacyKeyImportingXmlRepository>());
+                }));
+        }
 
         builder.Services.AddIdentity<IdentityUser, IdentityRole>(options =>
         {
