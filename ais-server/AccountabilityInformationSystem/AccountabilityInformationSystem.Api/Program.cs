@@ -1,4 +1,5 @@
 using AccountabilityInformationSystem.Api.Shared.Extensions;
+using AccountabilityInformationSystem.Api.Middleware;
 using AccountabilityInformationSystem.Api.Settings;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
@@ -34,6 +35,8 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseExceptionHandler();
 app.UseCors(CorsOptions.PolicyName);
+// CSRF (AIS-002): unsafe requests must come from the client's origin. Runs before authentication.
+app.UseMiddleware<CsrfOriginValidationMiddleware>();
 app.UseResponseCaching();
 app.UseAuthentication();
 app.UseAuthorization();
