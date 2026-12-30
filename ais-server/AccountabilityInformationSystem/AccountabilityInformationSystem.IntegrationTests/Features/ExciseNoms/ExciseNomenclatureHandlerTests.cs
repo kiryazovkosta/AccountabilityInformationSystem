@@ -155,9 +155,10 @@ public sealed class ExciseNomenclatureHandlerTests(AisWithAutoEmailConfirmWebApp
         IsUsed = false
     };
 
-    private static string NextApCodeCode() => $"{(char)('A' + Random.Shared.Next(0, 26))}{Random.Shared.Next(0, 999):D3}";
+    // Counted, not random: there are only 26,000 of these codes, and two equal ones gave a 409 now and then.
+    private static string NextApCodeCode() => $"Q{TestCodes.Next():D3}";
 
-    private static string NextBrandNameCode() => $"{(char)('A' + Random.Shared.Next(0, 26))}{Random.Shared.Next(0, 99999):D5}";
+    private static string NextBrandNameCode() => $"Q{TestCodes.Next():D5}";
 
-    private static string NextCnCodeCode() => $"{Random.Shared.Next(1, 99999999):D8}";
+    private static string NextCnCodeCode() => $"{TestCodes.Next():D8}";
 }

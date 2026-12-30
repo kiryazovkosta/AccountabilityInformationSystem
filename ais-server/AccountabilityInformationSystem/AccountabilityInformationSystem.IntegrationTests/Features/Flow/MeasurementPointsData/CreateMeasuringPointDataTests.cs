@@ -208,7 +208,7 @@ public sealed class CreateMeasuringPointDataTests(AisWithAutoEmailConfirmWebAppl
             Id = $"pr_{Guid.NewGuid():N}",
             Name = $"Test Product {seed}",
             FullName = $"Test Product Full Name {seed}",
-            Code = $"{Random.Shared.Next(1, 999999):D6}",
+            Code = $"{TestCodes.Next():D6}",
             IsExcised = false,
             ProductTypeId = productType.Id,
             CreatedBy = "system",

@@ -39,7 +39,7 @@ public sealed class FlowTestData
             Id = "pr_" + id,
             Name = "P" + id,
             FullName = "P" + id,
-            Code = $"{Random.Shared.Next(1, 999999):D6}",
+            Code = $"{TestCodes.Next():D6}",
             ProductTypeId = productTypeId,
             CreatedBy = "system",
             CreatedAt = DateTime.UtcNow

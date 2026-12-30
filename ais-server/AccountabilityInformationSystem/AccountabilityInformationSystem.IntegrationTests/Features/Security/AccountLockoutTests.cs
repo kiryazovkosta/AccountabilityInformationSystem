@@ -125,7 +125,7 @@ public sealed class AccountLockoutTests(AisWithAutoEmailConfirmWebApplicationFac
         UserManager<IdentityUser> userManager = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>();
         IdentityUser user = (await userManager.FindByNameAsync(username))!;
         Assert.True(await userManager.IsLockedOutAsync(user));
-        DateTimeOffset lockoutEnd = (await userManager.GetLockoutEndDateAsync(user)).Value;
+        DateTimeOffset lockoutEnd = Assert.NotNull(await userManager.GetLockoutEndDateAsync(user));
         Assert.InRange(lockoutEnd - DateTimeOffset.UtcNow, TimeSpan.FromMinutes(14), TimeSpan.FromMinutes(16));
     }
 

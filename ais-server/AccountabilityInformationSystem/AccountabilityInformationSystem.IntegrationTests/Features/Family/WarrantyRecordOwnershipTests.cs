@@ -242,7 +242,7 @@ public sealed class WarrantyRecordOwnershipTests(AisWithAutoEmailConfirmWebAppli
     private static string RecordUrl(string id) => $"{Routes.WarrantyRecords.Base}/{id}";
 
     private static string? Detail(string problemJson) =>
-        JsonDocument.Parse(problemJson).RootElement.TryGetProperty("detail", out JsonElement detail) ? detail.GetString() : null;
+        JsonElement.Parse(problemJson).TryGetProperty("detail", out JsonElement detail) ? detail.GetString() : null;
 
     private static async Task<(int Total, string[] Ids)> ListAsync(HttpClient client, string? query = null)
     {

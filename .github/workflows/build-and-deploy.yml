@@ -19,7 +19,8 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  DOTNET_VERSION: '10.0.x'
+  # One feature band: a newer one has new compiler warnings, which stop the build (AIS-097). Raise it on purpose.
+  DOTNET_VERSION: '10.0.4xx'
   DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
   DOTNET_NOLOGO: 'true'
   AZURE_WEBAPP_NAME: ais-api
@@ -70,7 +71,11 @@ jobs:
                   echo "Jwt__Key=$jwt_key"
                 } >> "$GITHUB_ENV"
 
+            # Testcontainers' clean-up container is not needed: the runner is thrown away. Test classes that start at the
+            # same time race to download it, which failed a run ("No such image: testcontainers/ryuk").
             - name: Test
+              env:
+                TESTCONTAINERS_RYUK_DISABLED: 'true'
               run: dotnet test ${{ env.SOLUTION_PATH }} --configuration Release --no-restore --no-build --verbosity normal --collect "XPlat Code Coverage" --results-directory ./TestResults
 
             # AIS-055: shown on the run's Summary page. For information only; it never fails the build.
