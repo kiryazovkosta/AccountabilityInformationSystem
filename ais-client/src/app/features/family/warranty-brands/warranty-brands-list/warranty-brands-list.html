@@ -16,7 +16,7 @@
             <th>Commands</th>
             <th>Name</th>
             <th>Logo</th>
-            <th>Warranties</th>
+            <th>My warranties</th>
           </tr>
         </thead>
         <tbody>
@@ -34,7 +34,7 @@
               <td>{{ brand.logo || '-' }}</td>
               
               <td>
-                @for(warranty of brand.warranties; track warranty) {
+                @for(warranty of brand.warranties; track $index) {
                   <span class="app-badge-item">{{ warranty }}</span>
                 }
               </td>
