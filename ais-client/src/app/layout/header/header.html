@@ -1,76 +1,79 @@
 <header>
-    <img src="logo.png" alt="Logo">
-    <nav class="nav-menu" [class.active]="isMenuOpen()">
+    <a routerLink="/home" class="logo-link" (click)="closeMenu()">
+        <img src="logo.png" alt="ЕлеМиКо home">
+    </a>
+    <div class="menu-backdrop" [class.active]="isMenuOpen()" (click)="closeMenu(true)" aria-hidden="true"></div>
+    <nav id="main-menu" class="nav-menu" [class.active]="isMenuOpen()" aria-label="Main menu">
         <ul class="main-nav">
             <li><a routerLink="/home" routerLinkActive="active" (click)="closeMenu()">Home</a></li>
             @if (isLoggedIn()) {
                 <li class="has-submenu" [class.show-submenu]="openSubmenuId() === 'family'">
-                    <a (click)="toggleSubmenu('family', $event)">Family</a>
+                    <button type="button" class="submenu-toggle" [attr.aria-expanded]="openSubmenuId() === 'family'"
+                        (click)="toggleSubmenu('family', $event)">Family</button>
                     <div class="submenu-panel">
                         <div class="panel-header">
                             <span class="panel-title">Family</span>
-                            <button type="button" class="close-btn" (click)="closeSubmenu($event)" aria-label="Close menu">
-                                <span>&times;</span>
+                            <button type="button" class="close-btn" (click)="closeSubmenu($event)" aria-label="Close Family menu">
+                                <span aria-hidden="true">&times;</span>
                             </button>
                         </div>
-                        <div class="panel-body">
-                            <ul class="submenu">
-                                <li><a routerLink="/family/warranties" routerLinkActive="active" (click)="closeMenu()">Warranties</a></li>
-                                <li><a routerLink="/family/warranty-brands" routerLinkActive="active" (click)="closeMenu()">Brands</a></li>
-                            </ul>
-                        </div>
+                        <ul class="submenu">
+                            <li><a routerLink="/family/warranties" routerLinkActive="active" (click)="closeMenu()">Warranties</a></li>
+                            <li><a routerLink="/family/warranty-brands" routerLinkActive="active" (click)="closeMenu()">Brands</a></li>
+                        </ul>
                     </div>
                 </li>
             }
             @if (isLoggedIn() && isAdministrator()) {
                 <li class="has-submenu" [class.show-submenu]="openSubmenuId() === 'admin'">
-                    <a (click)="toggleSubmenu('admin', $event)">Administration</a>
+                    <button type="button" class="submenu-toggle" [attr.aria-expanded]="openSubmenuId() === 'admin'"
+                        (click)="toggleSubmenu('admin', $event)">Administration</button>
                     <div class="submenu-panel">
                         <div class="panel-header">
                             <span class="panel-title">Administration</span>
-                            <button type="button" class="close-btn" (click)="closeSubmenu($event)" aria-label="Close menu">
-                                <span>&times;</span>
+                            <button type="button" class="close-btn" (click)="closeSubmenu($event)" aria-label="Close Administration menu">
+                                <span aria-hidden="true">&times;</span>
                             </button>
                         </div>
-                        <div class="panel-body">
-                            <ul class="submenu">
-                                <li><a routerLink="/admin/users" routerLinkActive="active" (click)="closeMenu()">Users</a></li>
-                                <li><a>Roles</a></li>
-                            </ul>
-                        </div>
+                        <ul class="submenu">
+                            <li><a routerLink="/admin/users" routerLinkActive="active" (click)="closeMenu()">Users</a></li>
+                        </ul>
                     </div>
                 </li>
             }
         </ul>
         <ul class="user-nav">
-            <li>
-                @if (isLoggedIn()) {
-                    <div class="has-submenu" [class.show-submenu]="openSubmenuId() === 'user'">
-                        <a class="profile-btn" (click)="toggleSubmenu('user', $event)">{{ userName() || 'User' }}</a>
-                        <div class="submenu-panel">
-                            <div class="panel-header">
-                                <span class="panel-title"></span>
-                                <button type="button" class="close-btn" (click)="closeSubmenu($event)" aria-label="Close menu">
-                                    <span>&times;</span>
-                                </button>
-                            </div>
-                            <div class="panel-body">
-                                <ul class="submenu">
-                                    <li><a routerLink="/auth/user-profile" routerLinkActive="active" (click)="closeMenu()">Profile</a></li>
-                                    <li><a routerLink="/auth/change-password" routerLinkActive="active" (click)="closeMenu()">Change Password</a></li>
-                                    <li><button type="button" class="logout-btn" (click)="logout()">Logout</button></li>
-                                </ul>
-                            </div>
+            @if (isLoggedIn()) {
+                <li class="has-submenu" [class.show-submenu]="openSubmenuId() === 'user'">
+                    <button type="button" class="submenu-toggle profile-btn" [attr.aria-expanded]="openSubmenuId() === 'user'"
+                        (click)="toggleSubmenu('user', $event)">{{ userName() || 'User' }}</button>
+                    <div class="submenu-panel">
+                        <div class="panel-header user-header">
+                            <span class="panel-title">
+                                <span class="user-name">{{ userName() || 'User' }}</span>
+                                @if (userEmail(); as email) {
+                                    <span class="user-email">{{ email }}</span>
+                                }
+                            </span>
+                            <button type="button" class="close-btn" (click)="closeSubmenu($event)" aria-label="Close account menu">
+                                <span aria-hidden="true">&times;</span>
+                            </button>
                         </div>
+                        <ul class="submenu">
+                            <li><a routerLink="/auth/user-profile" routerLinkActive="active" (click)="closeMenu()">Profile</a></li>
+                            <li><a routerLink="/auth/change-password" routerLinkActive="active" (click)="closeMenu()">Change Password</a></li>
+                            <li><button type="button" class="logout-btn" (click)="logout()">Logout</button></li>
+                        </ul>
                     </div>
-
-                } @else if (session() === 'signedOut') {
-                    <a routerLink="/auth/login" routerLinkActive="active" class="login-btn" (click)="closeMenu()">Login</a>
-                }
-            </li>
+                </li>
+            } @else if (session() === 'signedOut') {
+                <li><a routerLink="/auth/register" routerLinkActive="active" class="register-link" (click)="closeMenu()">Register</a></li>
+                <li><a routerLink="/auth/login" routerLinkActive="active" class="login-btn" (click)="closeMenu()">Login</a></li>
+            }
         </ul>
     </nav>
-    <button type="button" class="hamburger" aria-label="Toggle navigation" (click)="toggleMenu()">
+    <button #menuButton type="button" class="hamburger" [class.open]="isMenuOpen()" aria-label="Menu"
+        aria-controls="main-menu" [attr.aria-expanded]="isMenuOpen()" (click)="toggleMenu()">
         <span></span>
         <span></span>
         <span></span>

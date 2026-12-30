@@ -7,6 +7,12 @@ html, body {
   height: 100%;
 }
 
+/* The page behind the open mobile menu does not scroll (see the header). */
+html.menu-open,
+html.menu-open body {
+  overflow: hidden;
+}
+
 app-root {
   display: flex;
   flex-direction: column;
@@ -49,7 +55,7 @@ app-root {
   }
 
   .app-main-container {
-    @apply flex-auto m-4 w-[98%] max-w-[98%] rounded-2xl p-10
+    @apply flex-auto m-4 min-w-0 rounded-2xl p-5 sm:p-10
            bg-surface text-ink font-sans shadow-card border-[1.5px] border-rose-muted;
   }
 
