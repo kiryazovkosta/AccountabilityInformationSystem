@@ -15,6 +15,9 @@ if (!csp) {
   if (/'unsafe-inline'|'unsafe-eval'/.test(scriptSrc)) {
     problems.push(`script-src must not allow unsafe-inline or unsafe-eval: ${scriptSrc}`);
   }
+  if (csp.includes('*')) {
+    problems.push('The CSP must name exact hosts: a wildcard such as https://*.blob.core.windows.net allows any Azure customer\'s storage.');
+  }
 }
 
 const html = readFileSync('dist/ais-client/browser/index.html', 'utf8');
