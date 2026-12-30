@@ -14,6 +14,7 @@ export class Header {
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
 
+  readonly session = this.authService.session;
   readonly isLoggedIn = this.authService.isLoggedIn;
   readonly isAdministrator = this.authService.isAdministrator;
   readonly userName = computed(() => this.authService.currentUser()?.fullName ?? null);

@@ -1,15 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { provideRouter, Route, UrlSegment, UrlTree } from '@angular/router';
-import { of } from 'rxjs';
 import { adminGuard } from './admin.guard';
 import { AuthService } from '../auth/auth.service';
 
 function setup(state: { loggedIn: boolean; admin: boolean }) {
   const authStub = {
-    isLoggedIn: signal(state.loggedIn),
     isAdministrator: signal(state.admin),
-    checkAuth: () => of(state.loggedIn),
+    ensureSession: async () => state.loggedIn,
   };
   TestBed.configureTestingModule({
     providers: [

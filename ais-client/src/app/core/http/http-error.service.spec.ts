@@ -33,6 +33,18 @@ describe('HttpErrorService', () => {
     expect(shown[0].message).toBe('Too many attempts. Please wait a moment and try again.');
   });
 
+  it('says that the server cannot be reached when there is no answer', () => {
+    const { service } = setup();
+    service.handle(new HttpErrorResponse({ status: 0, error: new ProgressEvent('error') }), { toast: false });
+    expect(service.errorDetail()).toBe('The server cannot be reached. Please check your connection and try again.');
+  });
+
+  it('says that the server is starting when a 503 has no problem details', () => {
+    const { service } = setup();
+    service.handle(new HttpErrorResponse({ status: 503, error: '<html></html>' }), { toast: false });
+    expect(service.errorDetail()).toBe('The server is starting. Please try again in a minute.');
+  });
+
   it('shows the lockout message the server sends with a 401', () => {
     const { service, shown } = setup();
     const lockout = 'Too many failed attempts. The account is locked for a few minutes; try again later.';

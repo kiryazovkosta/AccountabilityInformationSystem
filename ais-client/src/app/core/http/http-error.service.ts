@@ -6,7 +6,9 @@ import { ToastService } from '../../shared/toast/toast-service';
 import { ProblemDetails } from '../../shared/problem-details.model';
 import { environment } from '../../../environments/environment';
 
+const SERVER_STARTING = 'The server is starting. Please try again in a minute.';
 const DEFAULT_MESSAGES: Record<number, string> = {
+    0: 'The server cannot be reached. Please check your connection and try again.',
     400: 'Invalid request.',
     401: 'Invalid credentials or code.',
     403: 'You do not have permission to perform this action.',
@@ -14,6 +16,9 @@ const DEFAULT_MESSAGES: Record<number, string> = {
     409: 'A conflict occurred.',
     429: 'Too many attempts. Please wait a moment and try again.',
     500: 'A server error occurred. Please try again later.',
+    502: SERVER_STARTING,
+    503: SERVER_STARTING,
+    504: SERVER_STARTING,
 };
 
 @Injectable({ providedIn: 'root' })
@@ -54,9 +59,10 @@ export class HttpErrorService {
             console.error(`HTTP ${error.status} ${error.url ?? ''}`);
         }
 
+        // Without an answer from the server the body is a browser event object, not problem details (AIS-073).
         const body = error.error as ProblemDetails | null;
         const problem: ProblemDetails =
-            body && typeof body === 'object'
+            body && typeof body === 'object' && (body.detail || body.title || body.errors)
                 ? body
                 : { status: error.status, detail: DEFAULT_MESSAGES[error.status] ?? 'An unexpected error occurred.' };
         this.currentError.set(problem);
