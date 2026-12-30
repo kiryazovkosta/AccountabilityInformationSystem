@@ -10,7 +10,7 @@ public static class HttpResponseMessageExtensions
 
         if (response.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? cookies))
         {
-            string? cookie = cookies.FirstOrDefault(c => c.StartsWith(prefix, StringComparison.Ordinal));
+            string? cookie = cookies.LastOrDefault(c => c.StartsWith(prefix, StringComparison.Ordinal));
             if (cookie is not null)
             {
                 // ASP.NET Core URL-encodes cookie values (e.g. '+' in Base64 becomes %2B)
@@ -29,13 +29,15 @@ public static class HttpResponseMessageExtensions
             return false;
         }
 
-        SetCookieHeaderValue? cookie = parsed.FirstOrDefault(c => c.Name.Equals(name, StringComparison.Ordinal));
-        return cookie is not null
-            && cookie.Value.Length == 0
-            && cookie.Expires < DateTimeOffset.UtcNow;
+        List<SetCookieHeaderValue> matching = parsed.Where(c => c.Name.Equals(name, StringComparison.Ordinal)).ToList();
+        return matching.Count > 0
+            && matching.TrueForAll(c => c.Value.Length == 0 && c.Expires < DateTimeOffset.UtcNow);
     }
 
     // Builds the Cookie request header a browser would send back for the cookies this response set
     public static string ToCookieHeader(this HttpResponseMessage response)
-        => string.Join("; ", response.Headers.GetValues("Set-Cookie").Select(c => c.Split(';', 2)[0]));
+        => string.Join("; ", response.Headers.GetValues("Set-Cookie")
+            .Select(c => c.Split(';', 2)[0])
+            .GroupBy(c => c.Split('=', 2)[0], StringComparer.Ordinal)
+            .Select(g => g.Last()));
 }

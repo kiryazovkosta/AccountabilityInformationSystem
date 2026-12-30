@@ -237,6 +237,7 @@ public sealed class AuthController(
 
     private static void SetAccessTokenCookie(string name, string value, int minutesExpires, HttpContext context)
     {
+        DeleteUnpartitionedCookie(name, context);
         context.Response.Cookies.Append(name, value,
             new CookieOptions
             {
@@ -245,8 +246,28 @@ public sealed class AuthController(
                 IsEssential = true,
                 Secure = true,
                 SameSite = SameSiteMode.None,
-                Path = "/"
+                Path = "/",
+                Extensions = { PartitionedCookie.Attribute }
             });
+    }
+
+    // AIS-064: browsers keep a cookie set before the Partitioned attribute next to the new one with the same name
+    // and send both. Remove the old one first; browsers without partitioned cookies then store the new value.
+    private static void DeleteUnpartitionedCookie(string name, HttpContext context)
+    {
+        if (context.Request.Cookies.ContainsKey(name))
+        {
+            context.Response.Cookies.Append(name, string.Empty,
+                new CookieOptions
+                {
+                    Expires = DateTimeOffset.UnixEpoch,
+                    HttpOnly = true,
+                    IsEssential = true,
+                    Secure = true,
+                    SameSite = SameSiteMode.None,
+                    Path = "/"
+                });
+        }
     }
 
     private void SetAntiforgeryToken()
@@ -254,13 +275,15 @@ public sealed class AuthController(
         AntiforgeryTokenSet? tokens = antiforgery.GetAndStoreTokens(HttpContext);
         if (tokens is not null)
         {
+            DeleteUnpartitionedCookie("XSRF-TOKEN", HttpContext);
             HttpContext.Response.Cookies.Append("XSRF-TOKEN", tokens.RequestToken ?? string.Empty, new CookieOptions
             {
                 HttpOnly = false,
                 SameSite = SameSiteMode.None,
                 Secure = true,
                 IsEssential = true,
-                Path = "/"
+                Path = "/",
+                Extensions = { PartitionedCookie.Attribute }
             });
         }
     }
