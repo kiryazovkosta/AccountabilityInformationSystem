@@ -11,6 +11,13 @@ on:
 permissions:
   contents: read
 
+# AIS-065: one run at a time for main, so a slow older run cannot deploy over a newer one. A running deployment is
+# never cancelled (it could stop in the middle of a migration); GitHub keeps only the newest waiting run, and that
+# one contains the commits of the runs it replaces. For a pull request a new push cancels the outdated run.
+concurrency:
+  group: full-stack-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
   DOTNET_VERSION: '10.0.x'
   DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
@@ -27,6 +34,7 @@ jobs:
     build-and-test:
         name: "Backend: Build and Test"
         runs-on: ubuntu-latest
+        timeout-minutes: 20
 
         defaults:
             run:
@@ -80,6 +88,7 @@ jobs:
         name: "Database: Apply Migrations"
         needs: build-and-test
         runs-on: ubuntu-latest
+        timeout-minutes: 15
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
 
         # Needed by azure/login to sign in to Azure with OpenID Connect (no stored password).
@@ -162,6 +171,7 @@ jobs:
     deploy:
         name: "Backend: Deploy to Azure"
         runs-on: ubuntu-latest
+        timeout-minutes: 15
         needs: apply-migrations
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
 
@@ -193,6 +203,7 @@ jobs:
     client-test:
         name: "Frontend: Audit, Test and Build"
         runs-on: ubuntu-latest
+        timeout-minutes: 15
 
         defaults:
             run:
@@ -236,6 +247,7 @@ jobs:
     build-and-deploy-client:
         name: "Frontend: Build and Deploy"
         runs-on: ubuntu-latest
+        timeout-minutes: 15
         needs: [deploy, client-test]
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
 
