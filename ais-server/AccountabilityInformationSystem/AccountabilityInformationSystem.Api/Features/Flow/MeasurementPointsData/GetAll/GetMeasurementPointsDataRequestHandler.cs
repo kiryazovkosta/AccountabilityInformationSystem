@@ -34,6 +34,12 @@ public sealed class GetMeasurementPointsDataRequestHandler(
                 new Error("", $"Invalid fields parameter. {request.Fields}"));
         }
 
+        if (request.Begin > request.End)
+        {
+            return Result<PaginationResponse<ExpandoObject>>.Failure(
+                new Error("begin", "The begin of the period must not be after its end."));
+        }
+
         request.Search = request.Search?.Trim().ToLower();
 
         SortMapping[] sortMappings = sortMappingProvider.GetMappings<MeasurementPointDataListResponse, MeasurementPointData>();

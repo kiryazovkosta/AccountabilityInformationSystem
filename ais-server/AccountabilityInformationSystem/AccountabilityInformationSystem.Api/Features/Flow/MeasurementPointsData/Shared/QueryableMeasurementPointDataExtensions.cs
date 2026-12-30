@@ -26,13 +26,22 @@ public static class QueryableMeasurementPointDataExtensions
         return query;
     }
 
+    /// <summary>
+    /// Keeps the measurements that ended in the period, both ends included. Each date works on its own (AIS-079):
+    /// only a begin means "from then on", only an end means "until then".
+    /// </summary>
     public static IQueryable<MeasurementPointData> SetTimePeriod(this IQueryable<MeasurementPointData> query,
         DateTime? beginTime,
         DateTime? endTime)
     {
-        if (beginTime.HasValue && endTime.HasValue)
+        if (beginTime.HasValue)
         {
-            query = query.Where(mpd => mpd.EndTime >= beginTime && mpd.EndTime <= endTime);
+            query = query.Where(mpd => mpd.EndTime >= beginTime);
+        }
+
+        if (endTime.HasValue)
+        {
+            query = query.Where(mpd => mpd.EndTime <= endTime);
         }
 
         return query;
