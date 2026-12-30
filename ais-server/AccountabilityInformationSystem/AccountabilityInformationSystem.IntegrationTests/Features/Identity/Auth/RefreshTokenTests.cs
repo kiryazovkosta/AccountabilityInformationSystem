@@ -109,7 +109,7 @@ public sealed class RefreshTokenTests(AisWithAutoEmailConfirmWebApplicationFacto
     }
 
     [Fact]
-    public async Task Refresh_ShouldRejectOldToken_AfterRotation()
+    public async Task Refresh_ShouldIssueNoNewTokens_ForTheOldToken_JustAfterRotation()
     {
         // Arrange
         HttpClient client = factory.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
@@ -121,8 +121,9 @@ public sealed class RefreshTokenTests(AisWithAutoEmailConfirmWebApplicationFacto
         // Act
         HttpResponseMessage response = await SendRefreshAsync(client, oldRefreshToken);
 
-        // Assert
-        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        // Assert (AIS-072: within the grace window the session stays, but the old token is worth nothing)
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.False(response.Headers.Contains("Set-Cookie"));
     }
 
     private static async Task<HttpResponseMessage> SendRefreshAsync(HttpClient client, string refreshToken)
