@@ -4,8 +4,12 @@ using AccountabilityInformationSystem.Api.Features.Identity.Auth.Login;
 using AccountabilityInformationSystem.Api.Features.Identity.Auth.Register;
 using AccountabilityInformationSystem.Api.Features.Identity.Auth.TwoFactor.NewDevice;
 using AccountabilityInformationSystem.Api.Features.Identity.Auth.TwoFactor.SetupTwoFactor;
+using AccountabilityInformationSystem.Api.Features.Identity.Auth.TwoFactor.VerifyTwoFactor;
+using AccountabilityInformationSystem.Api.Infrastructure.Data;
+using AccountabilityInformationSystem.Api.Shared.Constants;
 using AccountabilityInformationSystem.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace AccountabilityInformationSystem.IntegrationTests.Features.Security;
@@ -54,8 +58,64 @@ public sealed class RecoveryCodeReenrollmentTests(AisWithAutoEmailConfirmWebAppl
 
         Assert.Equal(HttpStatusCode.OK, setup.StatusCode);
         Assert.True(await TwoFactorEnabledAsync(username));
-        Assert.NotEqual(keyBefore, await AuthenticatorKeyAsync(username));
+        SetupTwoFactorResponse newKey =
+            (await setup.Content.ReadFromJsonAsync<SetupTwoFactorResponse>(TestContext.Current.CancellationToken))!;
+
+        // AIS-069: nothing has changed yet, so the old authenticator still signs in.
+        Assert.Equal(keyBefore, await AuthenticatorKeyAsync(username));
+        Assert.Equal(
+            HttpStatusCode.OK,
+            (await LoginAsync(client, username, Totp.Code(keyBefore, DateTimeOffset.UtcNow))).StatusCode);
+
+        // A code of the old authenticator does not confirm the new one.
+        HttpResponseMessage wrong = await VerifyAsync(client, body.SetupToken!, Totp.Code(keyBefore, DateTimeOffset.UtcNow.AddSeconds(30)));
+        Assert.Equal(HttpStatusCode.BadRequest, wrong.StatusCode);
+        Assert.Equal(keyBefore, await AuthenticatorKeyAsync(username));
+
+        HttpResponseMessage verify = await VerifyAsync(client, body.SetupToken!, Totp.Code(newKey.ManualEntryKey, DateTimeOffset.UtcNow.AddSeconds(30)));
+        Assert.Equal(HttpStatusCode.OK, verify.StatusCode);
+        Assert.Equal(newKey.ManualEntryKey, await AuthenticatorKeyAsync(username));
     }
+
+    [Fact]
+    public async Task PendingKey_IsStoredEncrypted_AndDoesNotSignIn()
+    {
+        HttpClient client = factory.CreateClient();
+        (string username, string recoveryCode) = await RegisterWithTwoFactorAsync(client);
+        HttpResponseMessage newDevice = await NewDeviceAsync(client, username, recoveryCode);
+        LoginUserResponse? body = await newDevice.Content.ReadFromJsonAsync<LoginUserResponse>(TestContext.Current.CancellationToken);
+        HttpResponseMessage setup = await client.PostAsJsonAsync(
+            Routes.TwoFactor.Setup,
+            new SetupTwoFactorRequest { SetupToken = body!.SetupToken! },
+            TestContext.Current.CancellationToken);
+        string pendingKey =
+            (await setup.Content.ReadFromJsonAsync<SetupTwoFactorResponse>(TestContext.Current.CancellationToken))!.ManualEntryKey;
+
+        HttpResponseMessage login = await LoginAsync(client, username, Totp.Code(pendingKey, DateTimeOffset.UtcNow));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, login.StatusCode);
+        using IServiceScope scope = factory.Services.CreateScope();
+        ApplicationIdentityDbContext db = scope.ServiceProvider.GetRequiredService<ApplicationIdentityDbContext>();
+        string? stored = await db.UserTokens
+            .Where(t => t.Name == ApplicationConstants.PendingAuthenticatorTokenKey
+                && db.Users.Any(u => u.Id == t.UserId && u.UserName == username))
+            .Select(t => t.Value)
+            .SingleAsync(TestContext.Current.CancellationToken);
+        Assert.NotNull(stored);
+        Assert.DoesNotContain(pendingKey, stored, StringComparison.Ordinal);
+    }
+
+    private static Task<HttpResponseMessage> LoginAsync(HttpClient client, string username, string code) =>
+        client.PostAsJsonAsync(
+            Routes.Auth.Login,
+            new LoginUserRequest { Username = username, Password = Password, Code = code },
+            TestContext.Current.CancellationToken);
+
+    private static Task<HttpResponseMessage> VerifyAsync(HttpClient client, string setupToken, string code) =>
+        client.PostAsJsonAsync(
+            Routes.TwoFactor.Verify,
+            new VerifyTwoFactorRequest { SetupToken = setupToken, Code = code },
+            TestContext.Current.CancellationToken);
 
     private async Task<(string Username, string RecoveryCode)> RegisterWithTwoFactorAsync(HttpClient client)
     {

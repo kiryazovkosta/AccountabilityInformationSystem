@@ -41,9 +41,10 @@ public sealed class VerifyTwoFactorRequestHandler(
             return LockedOut();
         }
 
-        bool isValid = await userManager.VerifyTwoFactorTokenAsync(
+        bool isValid = await userManager.VerifyUserTokenAsync(
             identityUser,
             userManager.Options.Tokens.AuthenticatorTokenProvider,
+            AuthenticatorEnrollment.Purpose,
             request.Code);
 
         if (!isValid)
@@ -55,6 +56,12 @@ public sealed class VerifyTwoFactorRequestHandler(
 
             return Result<VerifyTwoFactorResponse>.Failure(
                 new Error("SetupToken", "The authenticator code is invalid or was already used. Wait for a new code and try again."));
+        }
+
+        if (!await userManager.CompleteAuthenticatorEnrollmentAsync(identityUser))
+        {
+            return Result<VerifyTwoFactorResponse>.Failure(
+                new Error("SetupToken", "The new authenticator could not be saved. Open the setup again."));
         }
 
         await userManager.ResetFailedAttemptsAsync(identityUser);
