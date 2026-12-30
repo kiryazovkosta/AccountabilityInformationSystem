@@ -88,7 +88,7 @@ public sealed class RefreshTokenSessionLimitTests(AisWithAutoEmailConfirmWebAppl
     }
 
     [Fact]
-    public async Task ReusedRotatedToken_WithinGrace_IsRejectedButSessionStays()
+    public async Task ReusedRotatedToken_WithinGrace_GetsNoNewTokens_AndTheSessionStays()
     {
         HttpClient client = CreateClient();
         string first = (await RegisterAndLoginAsync(client)).GetCookieValue("refreshToken");
@@ -99,8 +99,46 @@ public sealed class RefreshTokenSessionLimitTests(AisWithAutoEmailConfirmWebAppl
         HttpResponseMessage race = await SendRefreshAsync(client, first);
         HttpResponseMessage legit = await SendRefreshAsync(client, current);
 
-        Assert.Equal(HttpStatusCode.Unauthorized, race.StatusCode);
+        // AIS-072: the second tab is not signed out, but it (or a thief) gets no tokens either.
+        Assert.Equal(HttpStatusCode.NoContent, race.StatusCode);
+        Assert.False(race.Headers.Contains("Set-Cookie"));
         Assert.Equal(HttpStatusCode.NoContent, legit.StatusCode);
+    }
+
+    [Fact]
+    public async Task ParallelRefreshes_WithTheSameToken_IssueOneNewToken_AndItWorks()
+    {
+        HttpClient client = CreateClient();
+        string token = (await RegisterAndLoginAsync(client)).GetCookieValue("refreshToken");
+
+        HttpResponseMessage[] responses = await Task.WhenAll(
+            Enumerable.Range(0, 8).Select(_ => SendRefreshAsync(client, token)));
+
+        Assert.All(responses, r => Assert.Equal(HttpStatusCode.NoContent, r.StatusCode));
+        HttpResponseMessage winner = Assert.Single(responses, r => r.Headers.Contains("Set-Cookie"));
+        HttpResponseMessage next = await SendRefreshAsync(client, winner.GetCookieValue("refreshToken"));
+        Assert.Equal(HttpStatusCode.NoContent, next.StatusCode);
+        Assert.True(next.Headers.Contains("Set-Cookie"));
+    }
+
+    [Fact]
+    public async Task ReusedRotatedToken_WithinGrace_Returns401_ForALockedOutUser()
+    {
+        HttpClient client = CreateClient();
+        string first = (await RegisterAndLoginAsync(client)).GetCookieValue("refreshToken");
+        HttpResponseMessage refresh = await SendRefreshAsync(client, first);
+        string userId = (await FindAsync(refresh.GetCookieValue("refreshToken"))).UserId;
+        using (IServiceScope scope = factory.Services.CreateScope())
+        {
+            ApplicationIdentityDbContext db = scope.ServiceProvider.GetRequiredService<ApplicationIdentityDbContext>();
+            await db.Users.Where(u => u.Id == userId).ExecuteUpdateAsync(
+                s => s.SetProperty(u => u.LockoutEnd, DateTimeOffset.UtcNow.AddMinutes(15)).SetProperty(u => u.LockoutEnabled, true),
+                TestContext.Current.CancellationToken);
+        }
+
+        HttpResponseMessage reuse = await SendRefreshAsync(client, first);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, reuse.StatusCode);
     }
 
     private HttpClient CreateClient() =>

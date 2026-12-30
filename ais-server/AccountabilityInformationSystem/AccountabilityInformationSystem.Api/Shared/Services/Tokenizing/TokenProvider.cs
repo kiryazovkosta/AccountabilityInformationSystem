@@ -30,6 +30,7 @@ public sealed class TokenProvider(IOptions<JwtAuthOptions> options, TimeProvider
         [
             new(JwtRegisteredClaimNames.Sub, tokenRequest.UserId),
             new(JwtRegisteredClaimNames.Name, tokenRequest.Username),
+            new(JwtRegisteredClaimNames.Sid, tokenRequest.SessionId),
             ..tokenRequest.Roles.Select(role => new Claim(ClaimTypes.Role, role))
         ];
 

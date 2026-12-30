@@ -34,14 +34,15 @@ public sealed class GetIkunksRequestHandler(
         }
 
         request.Search = request.Search?.Trim().ToLower();
+        string? pattern = LikePattern.Containing(request.Search);
         SortMapping[] sortMappings = sortMappingProvider.GetMappings<IkunkResponse, Ikunk>();
 
         IQueryable<IkunkResponse> ikunksQuery = dbContext.Ikunks
             .Where(ik =>
-                request.Search == null ||
-                EF.Functions.Like(ik.Name, $"%{request.Search}%") ||
-                EF.Functions.Like(ik.FullName, $"%{request.Search}%") ||
-                ik.Description != null && EF.Functions.Like(ik.Description, $"%{request.Search}%"))
+                pattern == null ||
+                EF.Functions.Like(ik.Name, pattern, LikePattern.Escape) ||
+                EF.Functions.Like(ik.FullName, pattern, LikePattern.Escape) ||
+                ik.Description != null && EF.Functions.Like(ik.Description, pattern, LikePattern.Escape))
             .ApplySort(request.Sort, sortMappings, "OrderPosition")
             .AsNoTracking()
             .ProjectToType<IkunkResponse>();

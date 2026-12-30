@@ -499,3 +499,20 @@ csharp_style_var_when_type_is_apparent = false:suggestion
 
 # ReSharper properties
 resharper_use_roslyn_logic_for_evident_types = true
+
+# Test projects: rules that make sense for production code only.
+[{AccountabilityInformationSystem.IntegrationTests,AccountabilityInformationSystem.UnitTests}/**.cs]
+
+# CA2000: dispose objects before losing scope (request content and fakes live as long as the test)
+dotnet_diagnostic.ca2000.severity = none
+
+# CA1849, CA1859, CA1861: small performance advice
+dotnet_diagnostic.ca1849.severity = none
+dotnet_diagnostic.ca1859.severity = none
+dotnet_diagnostic.ca1861.severity = none
+
+# EF1002: the SQL text of a test never contains user input
+dotnet_diagnostic.ef1002.severity = none
+
+# S3358: nested conditional operators
+dotnet_diagnostic.s3358.severity = none

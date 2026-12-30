@@ -24,7 +24,7 @@ public sealed class AuthCookieLifetimeTests(AisWithAutoEmailConfirmWebApplicatio
         DateTimeOffset before = DateTimeOffset.UtcNow;
 
         HttpResponseMessage login = await client.PostAsJsonAsync(
-            Routes.Auth.Login, new LoginUserRequest { Username = username, Password = Password }, TestContext.Current.CancellationToken);
+            Routes.Auth.Login, new LoginUserRequest { Username = username, Password = Password, Remember = true }, TestContext.Current.CancellationToken);
 
         login.EnsureSuccessStatusCode();
         AssertExpiresIn(login, "accessToken", before, TimeSpan.FromMinutes(12));

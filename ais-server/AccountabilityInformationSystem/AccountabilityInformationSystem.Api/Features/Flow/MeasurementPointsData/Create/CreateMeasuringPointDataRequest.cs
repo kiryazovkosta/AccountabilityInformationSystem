@@ -1,4 +1,5 @@
 using AccountabilityInformationSystem.Api.Domain.Entities.Flow;
+using AccountabilityInformationSystem.Api.Shared.Services.Clocking;
 using AccountabilityInformationSystem.Api.Shared.Services.Mapping;
 
 namespace AccountabilityInformationSystem.Api.Features.Flow.MeasurementPointsData.Create;
@@ -7,8 +8,12 @@ public sealed record CreateMeasuringPointDataRequest : IMapTo<MeasurementPointDa
 {
     public required string MeasurementPointId { get; init; }
     public required int Number { get; init; }
-    public required DateTime BeginTime { get; init; }
-    public required DateTime EndTime { get; init; }
+
+    /// <summary>In UTC. A time without a zone is read as UTC (AIS-078).</summary>
+    public required DateTime BeginTime { get; init => field = UtcTime.From(value); }
+
+    /// <inheritdoc cref="BeginTime"/>
+    public required DateTime EndTime { get; init => field = UtcTime.From(value); }
     public required FlowDirectionType FlowDirectionType { get; init; }
     public required string ProductId { get; init; }
     public decimal? TotalizerBeginGrossObservableVolume { get; init; }

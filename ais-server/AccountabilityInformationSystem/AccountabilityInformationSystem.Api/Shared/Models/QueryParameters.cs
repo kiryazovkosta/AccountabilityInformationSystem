@@ -10,7 +10,11 @@ public record QueryParameters : AcceptHeaderQueryParameter
 
     public const int MaxPageSize = 100;
 
+    /// <summary>Longest search text; it goes into a LIKE pattern, which SQL Server limits (AIS-086).</summary>
+    public const int MaxSearchLength = 200;
+
     [FromQuery(Name = "q")]
+    [StringLength(MaxSearchLength, ErrorMessage = "The search text must not exceed {1} characters.")]
     public string? Search { get; set; }
     public string? Sort { get; init; }
     public string? Fields { get; init; }

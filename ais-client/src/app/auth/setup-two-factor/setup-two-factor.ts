@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { APP_ROUTES } from '../../core/app-routes';
 import { firstValueFrom } from 'rxjs';
+import { HttpErrorService } from '../../core/http/http-error.service';
 import { TwoFactorSetupStore } from '../two-factor-setup.store';
 
 @Component({
@@ -17,6 +18,7 @@ export class SetupTwoFactor implements OnInit {
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
 
+  private readonly httpErrorService = inject(HttpErrorService);
   private readonly setupStore = inject(TwoFactorSetupStore);
 
   /** Kept in memory only (never in history.state), and cleared when the page is left. */
@@ -53,12 +55,14 @@ export class SetupTwoFactor implements OnInit {
 
     this.verifying.set(true);
     this.verifyError.set(null);
+    this.httpErrorService.clear();
     try {
       const result = await firstValueFrom(this.authService.verify2fa(token, currentCode));
       this.recoveryCodes.set(result.recoveryCodes);
       this.setupStore.clear();
     } catch {
-      this.verifyError.set('Invalid code. Please try again.');
+      // The server says why: wrong or used code, locked account or expired setup (AIS-094).
+      this.verifyError.set(this.httpErrorService.errorDetail() ?? 'The code could not be checked. Please try again.');
     } finally {
       this.verifying.set(false);
     }

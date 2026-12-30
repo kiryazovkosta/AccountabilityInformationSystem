@@ -98,10 +98,12 @@ public sealed class ResendConfirmationDisclosureTests(AisAuthWebApplicationFacto
     private async Task<HttpResponseMessage> ResendAsync(string email)
     {
         HttpClient client = App.CreateClient();
-        return await client.PostAsJsonAsync(
+        HttpResponseMessage response = await client.PostAsJsonAsync(
             Routes.Auth.ResendEmailConfirmation,
             new { email },
             TestContext.Current.CancellationToken);
+        await App.Services.WaitForEmailsAsync();
+        return response;
     }
 
     private async Task<string> RegisterAsync()
@@ -123,6 +125,7 @@ public sealed class ResendConfirmationDisclosureTests(AisAuthWebApplicationFacto
             },
             TestContext.Current.CancellationToken);
         register.EnsureSuccessStatusCode();
+        await App.Services.WaitForEmailsAsync();
         return email;
     }
 

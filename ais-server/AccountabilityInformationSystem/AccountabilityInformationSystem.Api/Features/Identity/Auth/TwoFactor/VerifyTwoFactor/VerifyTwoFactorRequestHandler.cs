@@ -1,6 +1,7 @@
 ﻿using System.Security.Cryptography;
 using AccountabilityInformationSystem.Api.Domain.Entities.Abstraction;
 using AccountabilityInformationSystem.Api.Features.Identity.Auth.Shared;
+using AccountabilityInformationSystem.Api.Shared.Services.SecurityLogging;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 
@@ -8,7 +9,8 @@ namespace AccountabilityInformationSystem.Api.Features.Identity.Auth.TwoFactor.V
 
 public sealed class VerifyTwoFactorRequestHandler(
     UserManager<IdentityUser> userManager,
-    IDataProtectionProvider dataProtectionProvider)
+    IDataProtectionProvider dataProtectionProvider,
+    SecurityLog securityLog)
 {
     private readonly ITimeLimitedDataProtector _setupProtector =
         dataProtectionProvider.CreateProtector("TwoFactorSetupToken").ToTimeLimitedDataProtector();
@@ -41,15 +43,18 @@ public sealed class VerifyTwoFactorRequestHandler(
             return LockedOut();
         }
 
-        bool isValid = await userManager.VerifyTwoFactorTokenAsync(
+        bool isValid = await userManager.VerifyUserTokenAsync(
             identityUser,
             userManager.Options.Tokens.AuthenticatorTokenProvider,
+            AuthenticatorEnrollment.Purpose,
             request.Code);
 
         if (!isValid)
         {
+            securityLog.SecondFactorFailed(identityUser.Id, "wrong code during authenticator setup");
             if (await userManager.RecordFailedAttemptAsync(identityUser) == CredentialCheckResult.LockedOut)
             {
+                securityLog.AccountLocked(identityUser.Id);
                 return LockedOut();
             }
 
@@ -57,8 +62,15 @@ public sealed class VerifyTwoFactorRequestHandler(
                 new Error("SetupToken", "The authenticator code is invalid or was already used. Wait for a new code and try again."));
         }
 
+        if (!await userManager.CompleteAuthenticatorEnrollmentAsync(identityUser))
+        {
+            return Result<VerifyTwoFactorResponse>.Failure(
+                new Error("SetupToken", "The new authenticator could not be saved. Open the setup again."));
+        }
+
         await userManager.ResetFailedAttemptsAsync(identityUser);
         await userManager.SetTwoFactorEnabledAsync(identityUser, true);
+        securityLog.TwoFactorEnabled(identityUser.Id);
         IEnumerable<string>? recoveryCodes =
             await userManager.GenerateNewTwoFactorRecoveryCodesAsync(identityUser, 10);
         if (recoveryCodes is null || !recoveryCodes.Any())

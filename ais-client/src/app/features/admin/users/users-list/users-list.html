@@ -15,6 +15,7 @@
       <table class="app-data-table">
         <thead>
           <tr>
+            <th>Commands</th>
             <th>Username</th>
             <th>Email</th>
             <th>FirstName</th>
@@ -28,6 +29,35 @@
         <tbody>
           @for (user of usersService.users.value(); track user.id) {
             <tr>
+              <td>
+                @if (user.id === ownId()) {
+                  <span class="app-badge-muted">You</span>
+                } @else if (editing()?.id === user.id) {
+                  <fieldset [disabled]="busy()">
+                    <legend class="app-form-label">Roles of {{ user.username }}</legend>
+                    @for (role of allRoles; track role) {
+                      <label class="mr-2">
+                        <input type="checkbox" [checked]="editing()!.roles.includes(role)" (change)="onToggleRole(role)" />
+                        {{ role }}
+                      </label>
+                    }
+                    <div class="app-action-buttons">
+                      <button type="button" class="app-action-button" [disabled]="editing()!.roles.length === 0" (click)="onSaveRoles(user)">Save</button>
+                      <button type="button" class="app-action-button" (click)="editing.set(null)">Cancel</button>
+                    </div>
+                  </fieldset>
+                } @else {
+                  <div class="app-action-buttons">
+                    <button type="button" class="app-action-button" [disabled]="busy()" (click)="onEditRoles(user)">Roles</button>
+                    <button type="button" class="app-action-button" [disabled]="busy()" (click)="onResetTwoFactor(user)">Reset 2FA</button>
+                    @if (user.isLocked) {
+                      <button type="button" class="app-action-button" [disabled]="busy()" (click)="onUnlock(user)">Unlock</button>
+                    } @else {
+                      <button type="button" class="app-action-button-danger" [disabled]="busy()" (click)="onLock(user)">Lock</button>
+                    }
+                  </div>
+                }
+              </td>
               <td>{{ user.username }}</td>
               <td>{{ user.email }}</td>
               <td>{{ user.firstName }}</td>

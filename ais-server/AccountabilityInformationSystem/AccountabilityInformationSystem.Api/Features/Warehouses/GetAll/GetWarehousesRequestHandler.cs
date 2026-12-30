@@ -32,6 +32,7 @@ public sealed class GetWarehousesRequestHandler(
         }
 
         request.Search = request.Search?.Trim().ToLower();
+        string? pattern = LikePattern.Containing(request.Search);
 
         SortMapping[] sortMappings = sortMappingProvider.GetMappings<WarehouseResponse, Warehouse>();
 
@@ -40,11 +41,11 @@ public sealed class GetWarehousesRequestHandler(
             .Include(w => w.Ikunks)
             .ThenInclude(i => i.MeasurementPoints)
             .Where(mp =>
-                request.Search == null ||
-                EF.Functions.Like(mp.Name, $"%{request.Search}%") ||
-                EF.Functions.Like(mp.FullName, $"%{request.Search}%") ||
-                EF.Functions.Like(mp.ExciseNumber, $"%{request.Search}%") ||
-                mp.Description != null && EF.Functions.Like(mp.Description, $"%{request.Search}%")
+                pattern == null ||
+                EF.Functions.Like(mp.Name, pattern, LikePattern.Escape) ||
+                EF.Functions.Like(mp.FullName, pattern, LikePattern.Escape) ||
+                EF.Functions.Like(mp.ExciseNumber, pattern, LikePattern.Escape) ||
+                mp.Description != null && EF.Functions.Like(mp.Description, pattern, LikePattern.Escape)
             )
             .ApplySort(request.Sort, sortMappings)
             .AsNoTracking()

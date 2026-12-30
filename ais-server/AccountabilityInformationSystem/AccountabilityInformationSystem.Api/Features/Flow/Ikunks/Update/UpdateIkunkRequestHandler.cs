@@ -50,6 +50,13 @@ public sealed class UpdateIkunkRequestHandler(
                 new Error("id", "Warehouse with specific id does not exists!"));
         }
 
+        // AIS-090: only one of the dates may be sent, so compare it with the saved other one.
+        if ((request.ActiveFrom is not null || request.ActiveTo is not null)
+            && (request.ActiveFrom ?? ikunk.ActiveFrom) >= (request.ActiveTo ?? ikunk.ActiveTo))
+        {
+            return Result.Failure(new Error("activeFrom", "Active from must be earlier than active to."));
+        }
+
         request.Adapt(ikunk);
         await dbContext.SaveChangesAsync(cancellationToken);
         return Result.Success(ResultSuccessType.NoContent);

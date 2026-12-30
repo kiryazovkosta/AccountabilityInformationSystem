@@ -45,6 +45,13 @@ public sealed class UpdateMeasurementPointRequestHandler(
                 ResultFailureType.Conflict);
         }
 
+        // AIS-090: only one of the dates may be sent, so compare it with the saved other one.
+        if ((request.ActiveFrom is not null || request.ActiveTo is not null)
+            && (request.ActiveFrom ?? measuringPoint.ActiveFrom) > (request.ActiveTo ?? measuringPoint.ActiveTo))
+        {
+            return Result.Failure(new Error("activeFrom", "Active from must not be later than active to."));
+        }
+
         request.Adapt(measuringPoint);
         await dbContext.SaveChangesAsync(cancellationToken);
 

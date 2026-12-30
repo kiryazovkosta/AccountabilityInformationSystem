@@ -16,7 +16,7 @@ public class AccessTokenValidationTests
     public async Task AcceptsATokenFromTokenProvider()
     {
         string token = new TokenProvider(Microsoft.Extensions.Options.Options.Create(Options), TimeProvider.System)
-            .Create(new AccessTokenRequest("u1", "kosta", ["Admin"])).AccessToken;
+            .Create(new AccessTokenRequest("u1", "kosta", ["Admin"], "session-1")).AccessToken;
 
         TokenValidationResult result = await ValidateAsync(token);
 

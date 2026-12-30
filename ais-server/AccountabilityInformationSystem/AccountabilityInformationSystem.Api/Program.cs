@@ -29,6 +29,7 @@ builder
 
 WebApplication app = builder.Build();
 app.UseBusinessClockForWarranties();
+app.LogRuntimeVersion();
 app.WarnAboutUnsafeConnectionString(DatabasesConstants.ApplicationDatabase);
 
 // Rate limits (AIS-004) partition by client IP, so take it from the App Service front end first.
@@ -54,6 +55,7 @@ app.UseMiddleware<CsrfOriginValidationMiddleware>();
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseMiddleware<UserWriteLimitMiddleware>();
 app.UseAntiforgery();
 app.MapControllers();
 await app.RunAsync();

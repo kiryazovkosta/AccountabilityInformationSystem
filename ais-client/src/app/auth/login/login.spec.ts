@@ -7,6 +7,7 @@ import { EMAIL_NOT_CONFIRMED, Login } from './login';
 import { AuthService } from '../../core/auth/auth.service';
 import { HttpErrorService } from '../../core/http/http-error.service';
 import { ToastService } from '../../shared/toast/toast-service';
+import { Screen } from '../../testing/screen';
 
 function render() {
   TestBed.configureTestingModule({
@@ -43,5 +44,55 @@ describe('Login', () => {
     }), { toast: false });
     await fixture.whenStable();
     expect((fixture.nativeElement as HTMLElement).querySelector('.error-summary a[href="/auth/resend-email-confirmation"]')).toBeNull();
+  });
+});
+
+describe('Login form', () => {
+  const PATH = 'api/identity/auth/login';
+  const me = { id: 'u1', username: 'maria', email: 'maria@example.com', fullName: 'Maria Petrova', roles: ['Member'] };
+
+  async function submit(inputs: Record<string, unknown> = {}, remember = false): Promise<Screen<Login>> {
+    const screen = new Screen(Login, { inputs });
+    await screen.type('Username', 'maria');
+    await screen.type('Password', 'K0st@123!');
+    if (remember) {
+      screen.element.querySelector<HTMLInputElement>('.remember-label input')!.click();
+      await screen.settle();
+    }
+    await screen.click('Log In');
+    return screen;
+  }
+
+  it.each([true, false])('sends "Remember me" as %s (AIS-075)', async remember => {
+    const screen = await submit({}, remember);
+    expect(screen.request('POST', PATH).request.body).toEqual(
+      expect.objectContaining({ username: 'maria', password: 'K0st@123!', remember }));
+  });
+
+  it('opens the page the user wanted', async () => {
+    const screen = await submit({ returnUrl: '/family/warranties' });
+    await screen.answer(screen.request('POST', PATH), {});
+    await screen.answer(screen.request('GET', 'api/identity/users/me'), me);
+    expect(JSON.stringify(screen.navigations[0].target)).toContain('/family/warranties');
+  });
+
+  it('never follows a return address to another site', async () => {
+    const screen = await submit({ returnUrl: '//evil.example' });
+    await screen.answer(screen.request('POST', PATH), {});
+    await screen.answer(screen.request('GET', 'api/identity/users/me'), me);
+    expect(JSON.stringify(screen.navigations)).not.toContain('evil.example');
+  });
+
+  it('continues with the setup of two-factor authentication', async () => {
+    const screen = await submit();
+    await screen.answer(screen.request('POST', PATH), { requiresTwoFactorSetup: true, setupToken: 't' }, 202);
+    expect(screen.navigations[0].target).toEqual(['/auth/setup-2fa']);
+  });
+
+  it('shows the answer of the server for a wrong password', async () => {
+    const screen = await submit();
+    await screen.refuse(screen.request('POST', PATH), 401, 'Invalid username, password or authenticator code!');
+    expect(screen.text).toContain('Invalid username, password or authenticator code!');
+    expect(screen.navigations).toEqual([]);
   });
 });

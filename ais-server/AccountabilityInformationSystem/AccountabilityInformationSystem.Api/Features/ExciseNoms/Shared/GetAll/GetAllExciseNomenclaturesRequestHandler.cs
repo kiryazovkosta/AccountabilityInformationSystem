@@ -33,15 +33,16 @@ public class GetAllExciseNomenclaturesRequestHandler<TEntity>(
         }
 
         request.Query.Search = request.Query.Search?.Trim().ToLower();
+        string? pattern = LikePattern.Containing(request.Query.Search);
 
         SortMapping[] sortMappings = sortMappingProvider.GetMappings<ExciseNomenclatureResponse, TEntity>();
 
         IQueryable<ExciseNomenclatureResponse> queryable = dbContext
             .Set<TEntity>()
             .Where(pt =>
-                request.Query.Search == null ||
-                EF.Functions.Like(pt.DescriptionBg, $"%{request.Query.Search}%") ||
-                EF.Functions.Like(pt.DescriptionEn, $"%{request.Query.Search}%")
+                pattern == null ||
+                EF.Functions.Like(pt.DescriptionBg, pattern, LikePattern.Escape) ||
+                EF.Functions.Like(pt.DescriptionEn, pattern, LikePattern.Escape)
             )
             .Where(en => request.Query.IsUsed == null || en.IsUsed == request.Query.IsUsed)
             .ApplySort(request.Query.Sort, sortMappings)

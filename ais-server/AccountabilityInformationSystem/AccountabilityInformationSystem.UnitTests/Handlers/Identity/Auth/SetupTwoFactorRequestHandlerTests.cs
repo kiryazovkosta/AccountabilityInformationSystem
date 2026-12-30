@@ -1,6 +1,7 @@
 using AccountabilityInformationSystem.Api.Domain.Entities.Abstraction;
 using AccountabilityInformationSystem.Api.Features.Identity.Auth.TwoFactor;
 using AccountabilityInformationSystem.Api.Features.Identity.Auth.TwoFactor.SetupTwoFactor;
+using AccountabilityInformationSystem.Api.Shared.Constants;
 using AccountabilityInformationSystem.UnitTests.Fakes;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
@@ -73,15 +74,14 @@ public sealed class SetupTwoFactorRequestHandlerTests
     }
 
     [Fact]
-    public async Task Handle_ShouldFail_WhenAuthenticatorKeyGenerationReturnsEmpty()
+    public async Task Handle_ShouldFail_WhenTheNewKeyCannotBeStored()
     {
         // Arrange
         IdentityUser user = new("user1") { Id = "user-1", TwoFactorEnabled = false };
         FakeUserManager userManager = new()
         {
             FindByIdAsyncFunc = _ => Task.FromResult<IdentityUser?>(user),
-            ResetAuthenticatorKeyAsyncFunc = _ => Task.FromResult(IdentityResult.Success),
-            GetAuthenticatorKeyAsyncFunc = _ => Task.FromResult<string?>(null)
+            SetAuthenticationTokenResult = IdentityResult.Failed()
         };
         SetupTwoFactorRequestHandler handler = new(userManager, _dataProtectionProvider);
 
@@ -101,9 +101,7 @@ public sealed class SetupTwoFactorRequestHandlerTests
         IdentityUser user = new("user1") { Id = "user-1", Email = "user1@example.com", TwoFactorEnabled = false };
         FakeUserManager userManager = new()
         {
-            FindByIdAsyncFunc = _ => Task.FromResult<IdentityUser?>(user),
-            ResetAuthenticatorKeyAsyncFunc = _ => Task.FromResult(IdentityResult.Success),
-            GetAuthenticatorKeyAsyncFunc = _ => Task.FromResult<string?>("ABCDEFGHIJ")
+            FindByIdAsyncFunc = _ => Task.FromResult<IdentityUser?>(user)
         };
         SetupTwoFactorRequestHandler handler = new(userManager, _dataProtectionProvider);
 
@@ -114,26 +112,23 @@ public sealed class SetupTwoFactorRequestHandlerTests
 
         // Assert
         Assert.True(result.IsSuccess);
-        Assert.Equal("ABCDEFGHIJ", result.Value!.ManualEntryKey);
+        Assert.NotEmpty(result.Value!.ManualEntryKey);
         Assert.StartsWith("data:image/png;base64,", result.Value.QrCodeBase64);
     }
 
     [Fact]
-    public async Task Handle_ShouldReplaceKey_WhenReenrollmentTokenAndTwoFactorIsOn()
+    public async Task Handle_ShouldKeepTheActiveKey_WhenReenrollmentTokenAndTwoFactorIsOn()
     {
-        // Arrange (AIS-014: after a recovery code 2FA stays on while the new authenticator is set up)
+        // Arrange (AIS-014, AIS-069: 2FA and the old key stay active while the new authenticator is set up).
+        // ResetAuthenticatorKeyAsync is not configured, so calling it would throw.
         IdentityUser user = new("user1") { Id = "user-1", Email = "user1@example.com", TwoFactorEnabled = true };
-        bool keyReset = false;
+        (string, string) active = ("[AspNetUserStore]", ApplicationConstants.AuthenticatorTokenKey);
+        (string, string) pending = ("[AisAuthenticator]", ApplicationConstants.PendingAuthenticatorTokenKey);
         using FakeUserManager userManager = new()
         {
-            FindByIdAsyncFunc = _ => Task.FromResult<IdentityUser?>(user),
-            ResetAuthenticatorKeyAsyncFunc = _ =>
-            {
-                keyReset = true;
-                return Task.FromResult(IdentityResult.Success);
-            },
-            GetAuthenticatorKeyAsyncFunc = _ => Task.FromResult<string?>("NEWKEY1234")
+            FindByIdAsyncFunc = _ => Task.FromResult<IdentityUser?>(user)
         };
+        userManager.StoredTokens[active] = "OLDKEY";
         SetupTwoFactorRequestHandler handler = new(userManager, _dataProtectionProvider);
 
         // Act
@@ -143,7 +138,8 @@ public sealed class SetupTwoFactorRequestHandlerTests
 
         // Assert
         Assert.True(result.IsSuccess);
-        Assert.True(keyReset);
+        Assert.Equal("OLDKEY", userManager.StoredTokens[active]);
+        Assert.Equal(result.Value!.ManualEntryKey, userManager.StoredTokens[pending]);
         Assert.True(user.TwoFactorEnabled);
     }
 

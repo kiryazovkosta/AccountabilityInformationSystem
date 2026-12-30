@@ -26,6 +26,24 @@ export class WarrantiesList {
       const page = Number(this.pageParam() ?? 1);
       this.warrantiesService.page.set(Number.isInteger(page) && page > 0 ? page : 1);
     });
+
+    // AIS-093: after deleting the only record of the last page (or with an old link) the page no longer exists.
+    effect(() => {
+      const records = this.warrantiesService.warrantyRecords;
+      if (records.isLoading() || !records.hasValue()) {
+        return;
+      }
+      const { page, totalPages } = records.value();
+      const lastPage = Math.max(totalPages, 1);
+      if (page > lastPage) {
+        this.#router.navigate([], {
+          relativeTo: this.#route,
+          queryParams: { page: lastPage },
+          queryParamsHandling: 'merge',
+          replaceUrl: true,
+        });
+      }
+    });
   }
 
   protected onPageChange(page: number): void {

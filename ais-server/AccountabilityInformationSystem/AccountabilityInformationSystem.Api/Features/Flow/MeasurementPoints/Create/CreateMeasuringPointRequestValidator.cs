@@ -1,11 +1,12 @@
 using AccountabilityInformationSystem.Api.Shared.Constants;
+using AccountabilityInformationSystem.Api.Shared.Services.Clocking;
 using FluentValidation;
 
 namespace AccountabilityInformationSystem.Api.Features.Flow.MeasurementPoints.Create;
 
 internal sealed class CreateMeasuringPointRequestValidator : AbstractValidator<CreateMeasuringPointRequest>
 {
-    public CreateMeasuringPointRequestValidator()
+    public CreateMeasuringPointRequestValidator(IBusinessClock clock)
     {
         RuleFor(x => x.Name)
             .NotEmpty()
@@ -42,7 +43,7 @@ internal sealed class CreateMeasuringPointRequestValidator : AbstractValidator<C
             .WithMessage("'Active From' must be less than or equal to 'Active To'.");
 
         RuleFor(x => x.ActiveTo)
-            .Must(date => date > DateOnly.FromDateTime(DateTime.Today))
+            .Must(date => date > clock.Today)
             .WithMessage("'Active To' must be a future date.");
 
         RuleFor(x => x.IkunkId)

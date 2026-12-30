@@ -6,6 +6,7 @@ import { ResetPasswordFormData } from './reset-password.request';
 import { AuthService } from '../../core/auth/auth.service';
 import { HttpErrorService } from '../../core/http/http-error.service';
 import { APP_ROUTES } from '../../core/app-routes';
+import { ToastService } from '../../shared/toast/toast-service';
 import { PASSWORD_HINT, passwordPolicy } from '../../shared/validation/password';
 
 @Component({
@@ -18,6 +19,7 @@ import { PASSWORD_HINT, passwordPolicy } from '../../shared/validation/password'
 export class ResetPassword {
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly toaster = inject(ToastService);
   protected readonly httpErrorService = inject(HttpErrorService);
 
   userId = input.required<string>();
@@ -49,6 +51,7 @@ export class ResetPassword {
           newPassword: this.formData().newPassword,
           confirmPassword: this.formData().confirmPassword
         }));
+        this.toaster.show('Your password was changed. Sign in with the new one.', 'success');
         this.router.navigate([APP_ROUTES.LOGIN]);
       } catch {
         // interceptor handles error display

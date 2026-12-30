@@ -1,11 +1,12 @@
 using AccountabilityInformationSystem.Api.Shared.Constants;
+using AccountabilityInformationSystem.Api.Shared.Services.Clocking;
 using FluentValidation;
 
 namespace AccountabilityInformationSystem.Api.Features.Flow.Ikunks.Create;
 
 internal sealed class CreateIkunkRequestValidator : AbstractValidator<CreateIkunkRequest>
 {
-    public CreateIkunkRequestValidator()
+    public CreateIkunkRequestValidator(IBusinessClock clock)
     {
         RuleFor(x => x.Name)
             .NotEmpty()
@@ -31,7 +32,7 @@ internal sealed class CreateIkunkRequestValidator : AbstractValidator<CreateIkun
             .WithMessage("'Active From' must be earlier than 'Active To'.");
 
         RuleFor(x => x.ActiveTo)
-            .Must(date => date > DateOnly.FromDateTime(DateTime.Today))
+            .Must(date => date > clock.Today)
             .WithMessage("'Active To' must be a future date.");
 
         RuleFor(x => x.WarehouseId)

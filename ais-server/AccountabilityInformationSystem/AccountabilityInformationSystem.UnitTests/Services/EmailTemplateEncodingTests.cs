@@ -10,7 +10,7 @@ public sealed class EmailTemplateEncodingTests
     private const string Injected = "<a href='https://evil.example'>Click</a>";
     private const string CallbackUrl = "https://www.elemiko.com/auth/confirm-email?userId=u1&code=abc";
 
-    public static TheoryData<string> Templates => ["confirmation", "reset"];
+    public static TheoryData<string> Templates => ["confirmation", "reset", "already registered"];
 
     [Theory]
     [MemberData(nameof(Templates))]
@@ -125,9 +125,12 @@ public sealed class EmailTemplateEncodingTests
     }
 
     private static string Build(string template, string? firstName, string? username, string callbackUrl) =>
-        template == "confirmation"
-            ? EmailConfirmationService.BuildMessage(firstName, username, callbackUrl)
-            : PasswordResetEmailService.BuildMessage(firstName, username, callbackUrl);
+        template switch
+        {
+            "confirmation" => EmailConfirmationService.BuildMessage(firstName, username, callbackUrl),
+            "already registered" => EmailConfirmationService.BuildAlreadyRegisteredMessage(firstName, username, callbackUrl),
+            _ => PasswordResetEmailService.BuildMessage(firstName, username, callbackUrl)
+        };
 
     private static RegisterUserRequest ValidRequest() => new()
     {

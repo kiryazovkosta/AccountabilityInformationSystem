@@ -17,7 +17,7 @@ public enum CredentialCheckResult
 public static class AccountLockoutExtensions
 {
     public const string LockedOutMessage =
-        "Too many failed attempts. The account is locked for a few minutes; try again later.";
+        "The account is locked. After too many failed attempts it opens again in a few minutes; if it stays locked, contact an administrator.";
 
     /// <summary>
     /// Checks the password. A wrong password counts as a failed attempt. A right password does not reset the
@@ -45,6 +45,22 @@ public static class AccountLockoutExtensions
 
         return await RecordFailedAttemptAsync(userManager, user);
     }
+
+    /// <summary>
+    /// AIS-067: spends the time of a password check when the user name is unknown. Without it that answer comes much
+    /// faster, and the time alone tells which user names exist. Always <see cref="CredentialCheckResult.Failed"/>.
+    /// </summary>
+    public static CredentialCheckResult CheckPasswordOfUnknownUser(this UserManager<IdentityUser> userManager, string password)
+    {
+        ArgumentNullException.ThrowIfNull(userManager);
+
+        IdentityUser nobody = new();
+        string hash = _unknownUserPasswordHash ??= userManager.PasswordHasher.HashPassword(nobody, Guid.NewGuid().ToString());
+        _ = userManager.PasswordHasher.VerifyHashedPassword(nobody, hash, password);
+        return CredentialCheckResult.Failed;
+    }
+
+    private static string? _unknownUserPasswordHash;
 
     /// <summary>Counts a wrong second factor (authenticator code, recovery code or old password).</summary>
     public static async Task<CredentialCheckResult> RecordFailedAttemptAsync(

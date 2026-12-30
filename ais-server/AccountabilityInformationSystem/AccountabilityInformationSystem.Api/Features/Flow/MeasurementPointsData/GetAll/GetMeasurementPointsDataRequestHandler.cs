@@ -34,17 +34,24 @@ public sealed class GetMeasurementPointsDataRequestHandler(
                 new Error("", $"Invalid fields parameter. {request.Fields}"));
         }
 
+        if (request.Begin > request.End)
+        {
+            return Result<PaginationResponse<ExpandoObject>>.Failure(
+                new Error("begin", "The begin of the period must not be after its end."));
+        }
+
         request.Search = request.Search?.Trim().ToLower();
+        string? pattern = LikePattern.Containing(request.Search);
 
         SortMapping[] sortMappings = sortMappingProvider.GetMappings<MeasurementPointDataListResponse, MeasurementPointData>();
 
         IQueryable<MeasurementPointDataListResponse> measurementPointQuery = dbContext
             .MeasurementPointsData
             .Where(mp =>
-                request.Search == null ||
-                EF.Functions.Like(mp.MeasurementPoint.ControlPoint, $"%{request.Search}%") ||
-                EF.Functions.Like(mp.MeasurementPoint.FullName, $"%{request.Search}%") ||
-                EF.Functions.Like(mp.Product.FullName, $"%{request.Search}%")
+                pattern == null ||
+                EF.Functions.Like(mp.MeasurementPoint.ControlPoint, pattern, LikePattern.Escape) ||
+                EF.Functions.Like(mp.MeasurementPoint.FullName, pattern, LikePattern.Escape) ||
+                EF.Functions.Like(mp.Product.FullName, pattern, LikePattern.Escape)
             )
             .SetMeasuringPoints(request.Warehouses, request.Ikunks, request.MeasurementPoints)
             .SetTimePeriod(request.Begin, request.End)

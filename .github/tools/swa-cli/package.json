@@ -1,0 +1,11 @@
+{
+  "name": "ais-swa-cli",
+  "description": "Azure Static Web Apps CLI for the deployment. Its own package, so package-lock.json pins it with all its dependencies (AIS-100).",
+  "private": true,
+  "dependencies": {
+    "@azure/static-web-apps-cli": "2.1.0"
+  },
+  "overrides": {
+    "adm-zip": "^0.7.2"
+  }
+}

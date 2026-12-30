@@ -33,11 +33,10 @@ public sealed class GetMeasuringPointDataRequestHandler(
                 ResultFailureType.NotFound);
         }
 
-        ExpandoObject shapedResponse = dataShapingService.ShapeData(measuringPointDataResponse, request.Fields);
-        if (request.IncludeLinks)
-        {
-            shapedResponse.TryAdd("links", measuringPointDataLinkService.CreateLinksForMeasuringPointData(request.Id, request.Fields));
-        }
+        ExpandoObject shapedResponse = dataShapingService.ShapeData(
+            measuringPointDataResponse,
+            request.Fields,
+            request.IncludeLinks ? measuringPointDataLinkService.CreateLinksForMeasuringPointData(request.Id, request.Fields) : null);
 
         return Result<ExpandoObject>.Success(shapedResponse);
     }

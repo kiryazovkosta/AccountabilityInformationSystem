@@ -22,6 +22,11 @@ public sealed class DeactivateMeasuringPointRequestHandler(
                 ResultFailureType.NotFound);
         }
 
+        if (request.ActiveTo < measuringPoint.ActiveFrom)
+        {
+            return Result.Failure(new Error("activeTo", "Active to must not be earlier than the start date of the measuring point."));
+        }
+
         measuringPoint.ActiveTo = request.ActiveTo;
         await dbContext.SaveChangesAsync(cancellationToken);
 

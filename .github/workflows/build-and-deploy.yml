@@ -11,8 +11,16 @@ on:
 permissions:
   contents: read
 
+# AIS-065: one run at a time for main, so a slow older run cannot deploy over a newer one. A running deployment is
+# never cancelled (it could stop in the middle of a migration); GitHub keeps only the newest waiting run, and that
+# one contains the commits of the runs it replaces. For a pull request a new push cancels the outdated run.
+concurrency:
+  group: full-stack-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
-  DOTNET_VERSION: '10.0.x'
+  # One feature band: a newer one has new compiler warnings, which stop the build (AIS-097). Raise it on purpose.
+  DOTNET_VERSION: '10.0.4xx'
   DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
   DOTNET_NOLOGO: 'true'
   AZURE_WEBAPP_NAME: ais-api
@@ -27,6 +35,7 @@ jobs:
     build-and-test:
         name: "Backend: Build and Test"
         runs-on: ubuntu-latest
+        timeout-minutes: 20
 
         defaults:
             run:
@@ -40,10 +49,14 @@ jobs:
               with:
                 dotnet-version: ${{ env.DOTNET_VERSION }}
                 cache: true
-                cache-dependency-path: ${{ env.WORKING_DIRECTORY }}/Directory.Packages.props
+                cache-dependency-path: ${{ env.WORKING_DIRECTORY }}/**/packages.lock.json
 
+            # AIS-100: locked mode fails when a package is not exactly the one in packages.lock.json.
             - name: Restore
-              run: dotnet restore ${{ env.SOLUTION_PATH }}
+              run: dotnet restore ${{ env.SOLUTION_PATH }} --locked-mode
+
+            - name: Test the workflow scripts
+              run: python3 -m unittest discover -s "$GITHUB_WORKSPACE/.github/scripts"
 
             - name: Build
               run: dotnet build ${{ env.SOLUTION_PATH }} --configuration Release --no-restore
@@ -58,7 +71,11 @@ jobs:
                   echo "Jwt__Key=$jwt_key"
                 } >> "$GITHUB_ENV"
 
+            # Testcontainers' clean-up container is not needed: the runner is thrown away. Test classes that start at the
+            # same time race to download it, which failed a run ("No such image: testcontainers/ryuk").
             - name: Test
+              env:
+                TESTCONTAINERS_RYUK_DISABLED: 'true'
               run: dotnet test ${{ env.SOLUTION_PATH }} --configuration Release --no-restore --no-build --verbosity normal --collect "XPlat Code Coverage" --results-directory ./TestResults
 
             # AIS-055: shown on the run's Summary page. For information only; it never fails the build.
@@ -78,8 +95,9 @@ jobs:
     
     apply-migrations:
         name: "Database: Apply Migrations"
-        needs: build-and-test
+        needs: [build-and-test, client-test, browser-test]
         runs-on: ubuntu-latest
+        timeout-minutes: 15
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
 
         # Needed by azure/login to sign in to Azure with OpenID Connect (no stored password).
@@ -104,7 +122,7 @@ jobs:
                 dotnet-version: ${{ env.DOTNET_VERSION }}
 
             - name: Restore
-              run: dotnet restore ${{ env.SOLUTION_PATH }}
+              run: dotnet restore ${{ env.SOLUTION_PATH }} --locked-mode
 
             - name: Install EF Core CLI
               run: dotnet tool install --global dotnet-ef --version 10.0.16  # AIS-024: pinned, matches Microsoft.EntityFrameworkCore.Design
@@ -126,7 +144,7 @@ jobs:
 
             - name: Allow this runner through the SQL firewall
               run: |
-                RUNNER_IP=$(curl -fsS --retry 3 https://api.ipify.org)
+                RUNNER_IP=$(python3 -I "$GITHUB_WORKSPACE/.github/scripts/runner_ip.py")
                 echo "Runner IP: $RUNNER_IP"
                 az sql server firewall-rule create \
                   --resource-group "${{ secrets.AZURE_SQL_RESOURCE_GROUP }}" \
@@ -138,14 +156,16 @@ jobs:
                 # A new firewall rule can take a short while to take effect.
                 sleep 30
 
+            # AIS-098: the bundles read the connection string from the environment. As an argument the password would
+            # be visible in the process list, and characters such as $ or " in it would be read by the shell.
             - name: Apply app migrations
-              run: ./app-bundle --connection "${{ secrets.DATABASE_CONNECTION_STRING }}"
+              run: ./app-bundle
               env:
                 Jwt__Key: ${{ secrets.JWT_KEY }}
                 ConnectionStrings__AccountabilityInformationSystemDb: ${{ secrets.DATABASE_CONNECTION_STRING }}
 
             - name: Apply identity migrations
-              run: ./identity-bundle --connection "${{ secrets.DATABASE_CONNECTION_STRING }}"
+              run: ./identity-bundle
               env:
                 Jwt__Key: ${{ secrets.JWT_KEY }}
                 ConnectionStrings__AccountabilityInformationSystemDb: ${{ secrets.DATABASE_CONNECTION_STRING }}
@@ -162,6 +182,7 @@ jobs:
     deploy:
         name: "Backend: Deploy to Azure"
         runs-on: ubuntu-latest
+        timeout-minutes: 15
         needs: apply-migrations
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
 
@@ -193,6 +214,7 @@ jobs:
     client-test:
         name: "Frontend: Audit, Test and Build"
         runs-on: ubuntu-latest
+        timeout-minutes: 15
 
         defaults:
             run:
@@ -233,10 +255,61 @@ jobs:
             - name: Check CSP
               run: npm run check:csp
 
+    # AIS-083: the client in a real browser against the real API, database, file storage and mailbox. WebKit is the
+    # engine of Safari and of every browser on an iPhone.
+    browser-test:
+        name: Browser tests
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+
+        defaults:
+            run:
+                working-directory: ./ais-client
+
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+            - name: Setup .NET
+              uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+              with:
+                dotnet-version: ${{ env.DOTNET_VERSION }}
+
+            - name: Setup Node.js
+              uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+              with:
+                node-version: '22'
+                cache: 'npm'
+                cache-dependency-path: ./ais-client/package-lock.json
+
+            - name: Install dependencies
+              run: npm ci
+
+            - name: Install browsers
+              run: npx playwright install --with-deps chromium webkit
+
+            # Here, so that the tests don't wait for the build when they start the API.
+            - name: Build API
+              run: dotnet build AccountabilityInformationSystem.Api --configuration Release
+              working-directory: ${{ env.WORKING_DIRECTORY }}
+
+            - name: Run browser tests
+              run: npm run e2e
+
+            - name: Upload screenshots of failed tests
+              if: failure()
+              uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              with:
+                name: browser-test-results
+                path: ./ais-client/e2e/.results
+                include-hidden-files: true
+                retention-days: 7
+
     build-and-deploy-client:
         name: "Frontend: Build and Deploy"
         runs-on: ubuntu-latest
-        needs: [deploy, client-test]
+        timeout-minutes: 15
+        needs: deploy
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
 
         defaults:
@@ -263,10 +336,12 @@ jobs:
             - name: Build
               run: npm run build
 
+            # AIS-024, AIS-100: it runs next to the deploy token, so it and all its dependencies are pinned by a lock file.
             - name: Install SWA CLI
-              run: npm install -g @azure/static-web-apps-cli@2.1.0  # AIS-024: pinned; it runs next to the deploy token
+              run: npm ci
+              working-directory: ./.github/tools/swa-cli
 
             - name: Deploy to Azure Static Web Apps
               env:
                 AZURE_STATIC_WEB_APPS_API_TOKEN: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
-              run: swa deploy --env production --deployment-token $AZURE_STATIC_WEB_APPS_API_TOKEN --output-location dist/ais-client/browser
+              run: ../.github/tools/swa-cli/node_modules/.bin/swa deploy --env production --deployment-token "$AZURE_STATIC_WEB_APPS_API_TOKEN" --output-location dist/ais-client/browser

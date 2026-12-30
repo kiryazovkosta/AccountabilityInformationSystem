@@ -45,9 +45,9 @@ public static class TotpCode
         BinaryPrimitives.WriteInt64BigEndian(message, step);
 
         Span<byte> hash = stackalloc byte[HMACSHA1.HashSizeInBytes];
-#pragma warning disable CA5350 // Authenticator apps use HMAC-SHA1 by definition (RFC 6238).
+#pragma warning disable CA5350, S4790 // Authenticator apps use HMAC-SHA1 by definition (RFC 6238).
         HMACSHA1.HashData(key, message, hash);
-#pragma warning restore CA5350
+#pragma warning restore CA5350, S4790
 
         int offset = hash[^1] & 0x0F;
         return (BinaryPrimitives.ReadInt32BigEndian(hash[offset..]) & 0x7FFFFFFF) % 1_000_000;

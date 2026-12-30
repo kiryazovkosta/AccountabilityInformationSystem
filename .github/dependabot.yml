@@ -13,6 +13,11 @@ updates:
       # only together with an Angular upgrade, never on its own.
       - dependency-name: typescript
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
+  # AIS-100: the CLI that deploys the client.
+  - package-ecosystem: npm
+    directory: /.github/tools/swa-cli
+    schedule:
+      interval: weekly
   # AIS-023: .NET packages. Major versions are ignored so the API stays on .NET 10, which is what the
   # App Service runs; move majors together with a runtime upgrade.
   - package-ecosystem: nuget

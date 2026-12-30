@@ -35,15 +35,16 @@ public sealed class GetMeasuringPointsRequestHandler(
         }
 
         request.Search = request.Search?.Trim().ToLower();
+        string? pattern = LikePattern.Containing(request.Search);
 
         SortMapping[] sortMappings = sortMappingProvider.GetMappings<MeasurementPointResponse, MeasurementPoint>();
 
         IQueryable<MeasurementPointResponse> measurementPointQuery = dbContext
             .MeasurementPoints
             .Where(mp =>
-                request.Search == null ||
-                EF.Functions.Like(mp.Name, $"%{request.Search}%") ||
-                mp.Description != null && EF.Functions.Like(mp.Description, $"%{request.Search}%")
+                pattern == null ||
+                EF.Functions.Like(mp.Name, pattern, LikePattern.Escape) ||
+                mp.Description != null && EF.Functions.Like(mp.Description, pattern, LikePattern.Escape)
             )
             .Where(mp => request.IkunkId == null || mp.Ikunk.Id == request.IkunkId)
             .Where(mp => request.FlowDirection == null || mp.FlowDirection == request.FlowDirection)

@@ -1,5 +1,7 @@
 using AccountabilityInformationSystem.Api.Domain.Entities.Abstraction;
+using AccountabilityInformationSystem.Api.Features.Identity.Auth.TwoFactor;
 using AccountabilityInformationSystem.Api.Features.Identity.Auth.TwoFactor.VerifyTwoFactor;
+using AccountabilityInformationSystem.Api.Shared.Constants;
 using AccountabilityInformationSystem.UnitTests.Fakes;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
@@ -9,13 +11,15 @@ namespace AccountabilityInformationSystem.UnitTests.Handlers.Identity.Auth;
 public sealed class VerifyTwoFactorRequestHandlerTests
 {
     private readonly EphemeralDataProtectionProvider _dataProtectionProvider = new();
+    private static readonly (string, string) Active = ("[AspNetUserStore]", ApplicationConstants.AuthenticatorTokenKey);
+    private static readonly (string, string) Pending = ("[AisAuthenticator]", ApplicationConstants.PendingAuthenticatorTokenKey);
 
     [Fact]
     public async Task Handle_ShouldFail_WhenSetupTokenCannotBeDecrypted()
     {
         // Arrange
         FakeUserManager userManager = new();
-        VerifyTwoFactorRequestHandler handler = new(userManager, _dataProtectionProvider);
+        VerifyTwoFactorRequestHandler handler = new(userManager, _dataProtectionProvider, SecurityLogs.None);
         string tokenFromAnotherProvider = new EphemeralDataProtectionProvider()
             .CreateProtector("TwoFactorSetupToken")
             .ToTimeLimitedDataProtector()
@@ -38,7 +42,7 @@ public sealed class VerifyTwoFactorRequestHandlerTests
         {
             FindByIdAsyncFunc = _ => Task.FromResult<IdentityUser?>(null)
         };
-        VerifyTwoFactorRequestHandler handler = new(userManager, _dataProtectionProvider);
+        VerifyTwoFactorRequestHandler handler = new(userManager, _dataProtectionProvider, SecurityLogs.None);
 
         // Act
         Result<VerifyTwoFactorResponse> result = await handler.Handle(
@@ -60,7 +64,9 @@ public sealed class VerifyTwoFactorRequestHandlerTests
             FindByIdAsyncFunc = _ => Task.FromResult<IdentityUser?>(user),
             VerifyTwoFactorTokenAsyncFunc = (_, _, _) => Task.FromResult(false)
         };
-        VerifyTwoFactorRequestHandler handler = new(userManager, _dataProtectionProvider);
+        userManager.StoredTokens[Active] = "OLDKEY";
+        userManager.StoredTokens[Pending] = "NEWKEY";
+        VerifyTwoFactorRequestHandler handler = new(userManager, _dataProtectionProvider, SecurityLogs.None);
 
         // Act
         Result<VerifyTwoFactorResponse> result = await handler.Handle(
@@ -69,6 +75,7 @@ public sealed class VerifyTwoFactorRequestHandlerTests
 
         // Assert
         Assert.True(result.IsFailure);
+        Assert.Equal("OLDKEY", userManager.StoredTokens[Active]);
     }
 
     [Fact]
@@ -83,7 +90,8 @@ public sealed class VerifyTwoFactorRequestHandlerTests
             SetTwoFactorEnabledAsyncFunc = (_, _) => Task.FromResult(IdentityResult.Success),
             GenerateNewTwoFactorRecoveryCodesAsyncFunc = (_, _) => Task.FromResult<IEnumerable<string>?>([])
         };
-        VerifyTwoFactorRequestHandler handler = new(userManager, _dataProtectionProvider);
+        userManager.StoredTokens[Pending] = "NEWKEY";
+        VerifyTwoFactorRequestHandler handler = new(userManager, _dataProtectionProvider, SecurityLogs.None);
 
         // Act
         Result<VerifyTwoFactorResponse> result = await handler.Handle(
@@ -107,7 +115,8 @@ public sealed class VerifyTwoFactorRequestHandlerTests
             SetTwoFactorEnabledAsyncFunc = (_, _) => Task.FromResult(IdentityResult.Success),
             GenerateNewTwoFactorRecoveryCodesAsyncFunc = (_, _) => Task.FromResult<IEnumerable<string>?>(recoveryCodes)
         };
-        VerifyTwoFactorRequestHandler handler = new(userManager, _dataProtectionProvider);
+        userManager.StoredTokens[Pending] = "NEWKEY";
+        VerifyTwoFactorRequestHandler handler = new(userManager, _dataProtectionProvider, SecurityLogs.None);
 
         // Act
         Result<VerifyTwoFactorResponse> result = await handler.Handle(
@@ -117,6 +126,9 @@ public sealed class VerifyTwoFactorRequestHandlerTests
         // Assert
         Assert.True(result.IsSuccess);
         Assert.Equal(recoveryCodes, result.Value!.RecoveryCodes);
+        Assert.Equal(AuthenticatorEnrollment.Purpose, userManager.LastVerifiedPurpose);
+        Assert.Equal("NEWKEY", userManager.StoredTokens[Active]);
+        Assert.False(userManager.StoredTokens.ContainsKey(Pending));
     }
 
     private string CreateSetupToken(string userId) =>

@@ -12,7 +12,6 @@ public sealed record RegisterUserRequest : IMapTo<User>, IMapCustom
     public string FirstName { get; init; }
     public string? MiddleName { get; init; }
     public string LastName { get; init; }
-    public string? Image { get; init; }
     public string Password { get; init; }
     public string ConfirmPassword { get; init; }
     public required bool Enable2Fa { get; init; }

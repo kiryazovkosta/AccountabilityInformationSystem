@@ -40,7 +40,9 @@ builder.Eventing.Subscribe<BeforeStartEvent>(async (ev, ct) =>
     {
         ProcessStartInfo psi = new()
         {
+#pragma warning disable S4036 // Development machine only; the .NET SDK is wherever PATH says.
             FileName = "dotnet",
+#pragma warning restore S4036
             Arguments = $"dev-certs https --export-path \"{certPath}\" --format Pem --no-password",
             UseShellExecute = false
         };

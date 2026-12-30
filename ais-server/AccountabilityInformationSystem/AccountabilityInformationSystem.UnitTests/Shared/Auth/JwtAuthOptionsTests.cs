@@ -41,7 +41,7 @@ public class JwtAuthOptionsTests
     {
         TokenProvider provider = new(Microsoft.Extensions.Options.Options.Create(Options(keyLength: keyLength)), TimeProvider.System);
 
-        Exception? error = Record.Exception(() => provider.Create(new AccessTokenRequest("u1", "kosta", [])));
+        Exception? error = Record.Exception(() => provider.Create(new AccessTokenRequest("u1", "kosta", [], "session-1")));
 
         Assert.Equal(canSign, error is null);
     }

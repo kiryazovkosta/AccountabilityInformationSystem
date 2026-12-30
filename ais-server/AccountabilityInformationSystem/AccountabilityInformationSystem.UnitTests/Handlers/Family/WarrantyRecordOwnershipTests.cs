@@ -10,6 +10,7 @@ using AccountabilityInformationSystem.Api.Features.Family.WarrantyRecords.Shared
 using AccountabilityInformationSystem.Api.Infrastructure.Data;
 using AccountabilityInformationSystem.Api.Shared.Models;
 using AccountabilityInformationSystem.Api.Shared.Services.DataShaping;
+using AccountabilityInformationSystem.Api.Settings;
 using AccountabilityInformationSystem.Api.Shared.Services.FileStoraging;
 using AccountabilityInformationSystem.Api.Shared.Services.Sorting;
 using AccountabilityInformationSystem.Api.Shared.Services.UserContexting;
@@ -122,7 +123,7 @@ public sealed class WarrantyRecordHandlersWithoutUserTests : IDisposable
     [Fact]
     public async Task Create_ShouldReturnUnauthorized_WhenNoUserIsSignedIn()
     {
-        CreateWarrantyRecordRequestHandler handler = new(_dbContext, AnonymousUserContext(), _fileStorage, NullLogger<CreateWarrantyRecordRequestHandler>.Instance);
+        CreateWarrantyRecordRequestHandler handler = new(_dbContext, AnonymousUserContext(), _fileStorage, Microsoft.Extensions.Options.Options.Create(new UserLimitsOptions()), NullLogger<CreateWarrantyRecordRequestHandler>.Instance);
 
         Result<WarrantyRecordResponse> result = await handler.Handle(
             new CreateWarrantyRecordRequest

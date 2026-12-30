@@ -44,8 +44,8 @@ public sealed class SetupTwoFactorRequestHandler(
                 ResultFailureType.Conflict);
         }
 
-        await userManager.ResetAuthenticatorKeyAsync(identityUser);
-        string? key = await userManager.GetAuthenticatorKeyAsync(identityUser);
+        // AIS-069: the authenticator in use keeps working until a code from the new one is verified.
+        string? key = await userManager.StartAuthenticatorEnrollmentAsync(identityUser);
         if (string.IsNullOrEmpty(key))
         {
             return Result<SetupTwoFactorResponse>.Failure(
@@ -61,6 +61,6 @@ public sealed class SetupTwoFactorRequestHandler(
         byte[] qrCodeBytes = qrCode.GetGraphic(20);
         string qrCodeBase64 = $"data:image/png;base64,{Convert.ToBase64String(qrCodeBytes)}";
 
-        return Result< SetupTwoFactorResponse>.Success(new SetupTwoFactorResponse(qrCodeBase64, key!));
+        return Result< SetupTwoFactorResponse>.Success(new SetupTwoFactorResponse(qrCodeBase64, key));
     }
 }

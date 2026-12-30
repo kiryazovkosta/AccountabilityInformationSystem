@@ -1,14 +1,18 @@
 using AccountabilityInformationSystem.Api.Shared.Constants;
+using AccountabilityInformationSystem.Api.Shared.Services.Clocking;
 using FluentValidation;
 
 namespace AccountabilityInformationSystem.Api.Features.Warehouses.Update;
 
 internal sealed class UpdateWarehouseRequestValidator : AbstractValidator<UpdateWarehouseRequest>
 {
-    public UpdateWarehouseRequestValidator()
+    public UpdateWarehouseRequestValidator(IBusinessClock clock)
     {
         When(req => req.Name is not null, () =>
         {
+            RuleFor(req => req.Name)
+                .NotEmpty()
+                .WithMessage("Name must not be empty.");
             RuleFor(req => req.Name)
                 .MaximumLength(EntitiesConstants.NameMaxLength)
                 .WithMessage($"Name must not exceed {EntitiesConstants.NameMaxLength} characters.");
@@ -16,6 +20,9 @@ internal sealed class UpdateWarehouseRequestValidator : AbstractValidator<Update
 
         When(req => req.FullName is not null, () =>
         {
+            RuleFor(req => req.FullName)
+                .NotEmpty()
+                .WithMessage("FullName must not be empty.");
             RuleFor(req => req.FullName)
                 .MaximumLength(EntitiesConstants.FullNameMaxLength)
                 .WithMessage($"FullName must not exceed {EntitiesConstants.FullNameMaxLength} characters.");
@@ -51,7 +58,7 @@ internal sealed class UpdateWarehouseRequestValidator : AbstractValidator<Update
         When(req => req.ActiveTo is not null, () =>
         {
             RuleFor(req => req.ActiveTo)
-                .Must(date => date > DateOnly.FromDateTime(DateTime.Today))
+                .Must(date => date > clock.Today)
                 .WithMessage("ActiveTo must be a future date.");
         });
     }

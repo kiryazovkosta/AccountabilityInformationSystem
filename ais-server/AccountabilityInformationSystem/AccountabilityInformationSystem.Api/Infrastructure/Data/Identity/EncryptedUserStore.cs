@@ -19,7 +19,7 @@ public class EncryptedUserStore<TUser> : UserStore<TUser>
     public override Task SetTokenAsync(TUser user, string loginProvider, string name,
         string? value, CancellationToken cancellationToken)
     {
-        if (name == ApplicationConstants.AuthenticatorTokenKey && value is not null)
+        if (IsAuthenticatorKey(name) && value is not null)
         {
             value = protector.Protect(value);
         }
@@ -31,11 +31,14 @@ public class EncryptedUserStore<TUser> : UserStore<TUser>
         CancellationToken cancellationToken)
     {
         string? protectedValue = await base.GetTokenAsync(user, loginProvider, name, cancellationToken);
-        if (name == ApplicationConstants.AuthenticatorTokenKey && protectedValue is not null)
+        if (IsAuthenticatorKey(name) && protectedValue is not null)
         {
             return protector.Unprotect(protectedValue);
         }
 
         return protectedValue;
     }
+
+    private static bool IsAuthenticatorKey(string name) =>
+        name is ApplicationConstants.AuthenticatorTokenKey or ApplicationConstants.PendingAuthenticatorTokenKey;
 }

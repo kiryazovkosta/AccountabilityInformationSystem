@@ -1,5 +1,6 @@
 using AccountabilityInformationSystem.Api.Features.Identity.Auth.Shared;
 using AccountabilityInformationSystem.Api.Shared.Constants;
+using AccountabilityInformationSystem.Api.Shared.Extensions;
 using FluentValidation;
 
 namespace AccountabilityInformationSystem.Api.Features.Identity.Auth.Register;

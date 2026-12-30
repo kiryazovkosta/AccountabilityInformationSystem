@@ -9,6 +9,10 @@ import { ToastService } from '../../shared/toast/toast-service';
 import { HttpErrorService } from '../../core/http/http-error.service';
 import { PASSWORD_HINT, passwordPolicy } from '../../shared/validation/password';
 
+/** AIS-094: without the link in the email the new account cannot sign in. */
+export const REGISTERED_MESSAGE =
+  'Check your email: open the link we sent you to confirm your address, then sign in. No email after a few minutes? Look in the spam folder.';
+
 @Component({
   selector: 'app-register-user',
   templateUrl: './register-user.html',
@@ -36,7 +40,6 @@ export class RegisterUser {
     firstName: '',
     middleName: undefined,
     lastName: '',
-    image: undefined,
     password: '',
     confirmPassword: '',
     enable2Fa: false
@@ -91,7 +94,7 @@ export class RegisterUser {
           if (targetUrl.startsWith('http://') || targetUrl.startsWith('https://')) {
               targetUrl = APP_ROUTES.HOME; 
             }
-          this.toaster.show('Successfully register!', 'success');
+          this.toaster.show(REGISTERED_MESSAGE, 'success', 15_000);
           this.router.navigateByUrl(targetUrl);
         } else {
           this.registerError.set('Registration failed. Please try again.');

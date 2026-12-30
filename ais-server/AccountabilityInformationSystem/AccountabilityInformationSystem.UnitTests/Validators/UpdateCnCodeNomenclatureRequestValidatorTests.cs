@@ -38,7 +38,7 @@ public class UpdateCnCodeNomenclatureRequestValidatorTests
     }
 
     [Fact]
-    public async Task Validate_ShouldSuccess_WhenInputRequestHasEmptyCode()
+    public async Task Validate_ShouldFail_WhenInputRequestHasEmptyCode()
     {
         //Arrange
         UpdateCnCodeNomenclatureRequest request = new() { Code = "", DescriptionBg = "Описание на български език", DescriptionEn = null, IsUsed = false };
@@ -46,9 +46,8 @@ public class UpdateCnCodeNomenclatureRequestValidatorTests
         // Act
         ValidationResult validationResult = await _validator.ValidateAsync(request, CancellationToken.None);
 
-        // Assert
-        Assert.True(validationResult.IsValid);
-        Assert.Empty(validationResult.Errors);
+        // Assert (AIS-080: null leaves the value as it is, empty text is refused)
+        Assert.Equal([nameof(UpdateCnCodeNomenclatureRequest.Code)], validationResult.Errors.Select(e => e.PropertyName).Distinct());
     }
 
     [Fact]
@@ -66,7 +65,7 @@ public class UpdateCnCodeNomenclatureRequestValidatorTests
     }
 
     [Fact]
-    public async Task Validate_ShouldSuccess_WhenInputRequestHasEmptyDescriptionBg()
+    public async Task Validate_ShouldFail_WhenInputRequestHasEmptyDescriptionBg()
     {
         //Arrange
         UpdateCnCodeNomenclatureRequest request = new() { Code = "12345678", DescriptionBg = "", DescriptionEn = null, IsUsed = false };
@@ -74,9 +73,8 @@ public class UpdateCnCodeNomenclatureRequestValidatorTests
         // Act
         ValidationResult validationResult = await _validator.ValidateAsync(request, CancellationToken.None);
 
-        // Assert
-        Assert.True(validationResult.IsValid);
-        Assert.Empty(validationResult.Errors);
+        // Assert (AIS-080: null leaves the value as it is, empty text is refused)
+        Assert.Equal([nameof(UpdateCnCodeNomenclatureRequest.DescriptionBg)], validationResult.Errors.Select(e => e.PropertyName).Distinct());
     }
 
     [Theory]

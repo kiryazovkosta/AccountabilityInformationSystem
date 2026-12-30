@@ -6,9 +6,9 @@ import { WarrantyBrandsService } from '../services/warranty-brands.service';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { ConfirmDialogService } from '../../../../shared/confirm-dialog/confirm-dialog-service';
 
-function render(admin: boolean): HTMLElement {
+function render(admin: boolean, warranties: string[] = []): HTMLElement {
   const brands = {
-    items: [{ id: 'wb_1', name: 'Acme', logo: null, warranties: [] }],
+    items: [{ id: 'wb_1', name: 'Acme', logo: null, warranties }],
   };
   TestBed.configureTestingModule({
     imports: [WarrantyBrandsList],
@@ -51,5 +51,12 @@ describe('WarrantyBrandsList', () => {
     const labels = buttonLabels(render(false));
     expect(labels).not.toContain('Delete');
     expect(labels).toContain('View');
+  });
+
+  it('labels the warranties as the user\'s own and shows two of the same model', () => {
+    const element = render(false, ['TV', 'TV']);
+    const headers = Array.from(element.querySelectorAll('th')).map(th => th.textContent?.trim());
+    expect(headers).toContain('My warranties');
+    expect(element.querySelectorAll('.app-badge-item')).toHaveLength(2);
   });
 });

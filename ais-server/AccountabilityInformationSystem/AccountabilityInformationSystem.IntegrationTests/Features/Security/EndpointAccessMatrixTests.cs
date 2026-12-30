@@ -48,6 +48,10 @@ public sealed class EndpointAccessMatrixTests(AisWithAutoEmailConfirmWebApplicat
         ["GET /api/identity/users/me"] = AnySignedIn,
         ["GET /api/identity/users/{id}"] = AdminOnly,
         ["GET /api/admin/users"] = AdminOnly,
+        ["POST /api/admin/users/{id}/lock"] = AdminOnly,
+        ["POST /api/admin/users/{id}/unlock"] = AdminOnly,
+        ["POST /api/admin/users/{id}/reset-two-factor"] = AdminOnly,
+        ["PUT /api/admin/users/{id}/roles"] = AdminOnly,
 
         // Master data: everyone reads, Admin and FlowUser write (AIS-003).
         ["GET /api/warehouses"] = AnySignedIn,

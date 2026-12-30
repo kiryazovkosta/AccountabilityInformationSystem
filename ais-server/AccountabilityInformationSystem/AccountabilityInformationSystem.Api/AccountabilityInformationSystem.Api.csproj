@@ -3,6 +3,8 @@
   <PropertyGroup>
     <UserSecretsId>a55df9e6-a9c7-48ef-83a2-fdce4a7a730c</UserSecretsId>
     <DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
+    <!-- One OpenAPI document per API version: there is only version 1. -->
+    <NoWarn>$(NoWarn);AV0029;AV0030</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
