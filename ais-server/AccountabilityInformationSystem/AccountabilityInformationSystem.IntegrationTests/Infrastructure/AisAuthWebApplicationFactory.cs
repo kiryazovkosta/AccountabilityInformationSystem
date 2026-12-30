@@ -74,6 +74,9 @@ public class AisAuthWebApplicationFactory : WebApplicationFactory<Program>, IAsy
         builder.UseSetting("AuthProtection:CredentialPermitLimit", CredentialPermitLimit.ToString(System.Globalization.CultureInfo.InvariantCulture));
         builder.UseSetting("AuthProtection:EmailPermitLimit", EmailPermitLimit.ToString(System.Globalization.CultureInfo.InvariantCulture));
 
+        // The tests need the roles, so they always wait for the seeding, also on a slow machine.
+        builder.UseSetting("Seeding:StartupWaitSeconds", "120");
+
         builder.ConfigureServices(services =>
         {
             services.RemoveAll<IEmailSender>();
