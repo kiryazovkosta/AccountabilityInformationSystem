@@ -52,7 +52,7 @@ public sealed class MeasurementPointsDataPeriodTests(AisWithAutoEmailConfirmWebA
         FlowTestData flow = await FlowTestData.CreateAsync(factory, client);
         for (int day = 1; day <= 3; day++)
         {
-            await flow.AddMeasurementAsync(new DateTime(2026, 5, day, 10, 0, 0), new DateTime(2026, 5, day, 11, 0, 0));
+            await flow.AddMeasurementAsync(new DateTime(2026, 5, day, 10, 0, 0, DateTimeKind.Utc), new DateTime(2026, 5, day, 11, 0, 0, DateTimeKind.Utc));
         }
 
         return flow.PointId;

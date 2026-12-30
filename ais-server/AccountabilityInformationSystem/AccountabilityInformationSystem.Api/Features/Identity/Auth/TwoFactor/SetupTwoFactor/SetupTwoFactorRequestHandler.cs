@@ -61,6 +61,6 @@ public sealed class SetupTwoFactorRequestHandler(
         byte[] qrCodeBytes = qrCode.GetGraphic(20);
         string qrCodeBase64 = $"data:image/png;base64,{Convert.ToBase64String(qrCodeBytes)}";
 
-        return Result< SetupTwoFactorResponse>.Success(new SetupTwoFactorResponse(qrCodeBase64, key!));
+        return Result< SetupTwoFactorResponse>.Success(new SetupTwoFactorResponse(qrCodeBase64, key));
     }
 }

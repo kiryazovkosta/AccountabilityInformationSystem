@@ -1,0 +1,21 @@
+# What the API needs for the browser tests: an empty database, file storage and a mailbox. Only for tests, nothing is kept.
+services:
+  database:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${E2E_DATABASE_PASSWORD:?run it with "npm run e2e"}
+    ports: ["127.0.0.1:14333:1433"]
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q 'SELECT 1' -b"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+  storage:
+    image: mcr.microsoft.com/azure-storage/azurite:3.38.0
+    command: azurite-blob --blobHost 0.0.0.0 --skipApiVersionCheck --inMemoryPersistence --cert /tls/cert.pem --key /tls/key.pem
+    volumes: ["./.tls:/tls:ro"]
+    ports: ["127.0.0.1:10000:10000"]
+  mailbox:
+    image: axllent/mailpit:v1.35.1
+    ports: ["127.0.0.1:11025:1025", "127.0.0.1:18025:8025"]

@@ -1,3 +1,6 @@
+// CSRF is checked for every unsafe request by CsrfOriginValidationMiddleware (AIS-002), not by the token of MVC.
+#pragma warning disable S4502
+
 using AccountabilityInformationSystem.Api.Domain.Entities.Abstraction;
 using AccountabilityInformationSystem.Api.Features.Identity.Auth.ChangePassword;
 using AccountabilityInformationSystem.Api.Features.Identity.Auth.ConfirmEmail;
@@ -280,6 +283,7 @@ public sealed class AuthController(
         if (tokens is not null)
         {
             DeleteUnpartitionedCookie("XSRF-TOKEN", HttpContext);
+#pragma warning disable S3330 // The client has to read this cookie to send it back as a header; it is not a secret.
             HttpContext.Response.Cookies.Append("XSRF-TOKEN", tokens.RequestToken ?? string.Empty, new CookieOptions
             {
                 HttpOnly = false,
@@ -289,6 +293,7 @@ public sealed class AuthController(
                 Path = "/",
                 Extensions = { PartitionedCookie.Attribute }
             });
+#pragma warning restore S3330
         }
     }
 

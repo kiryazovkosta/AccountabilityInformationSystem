@@ -29,8 +29,10 @@ public sealed partial class EmailQueueWorker(
 
     private async Task SendAsync(EmailJob job, CancellationToken stoppingToken)
     {
-        for (int attempt = 1; ; attempt++)
+        int attempt = 0;
+        while (true)
         {
+            attempt++;
             try
             {
                 await using AsyncServiceScope scope = scopeFactory.CreateAsyncScope();

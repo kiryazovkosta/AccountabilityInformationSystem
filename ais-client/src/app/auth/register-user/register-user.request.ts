@@ -4,7 +4,6 @@ export interface RegisterUserRequest {
     firstName: string
     middleName?: string;
     lastName: string;
-    image?: string;
     password: string;
     confirmPassword: string;
     enable2Fa: boolean;
@@ -16,7 +15,6 @@ export interface RegisterUserFormRequest {
     firstName: string
     middleName: string;
     lastName: string;
-    image: string;
     password: string;
     confirmPassword: string;
     enable2Fa: boolean;
@@ -25,15 +23,13 @@ export interface RegisterUserFormRequest {
 export function toRegisterUserFormRequest(request: RegisterUserRequest) {
     return {
         ...request,
-        middleName: request.middleName ?? '',
-        image: request.image ?? ''
+        middleName: request.middleName ?? ''
     };
 }
 
 export function toRegisterUserRequest(required: RegisterUserFormRequest) {
     return {
         ...required,
-        middleName: required.middleName || undefined,
-        image: required.image || undefined
+        middleName: required.middleName || undefined
     };
 }

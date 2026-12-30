@@ -105,7 +105,7 @@ public sealed class CreateMeasuringPointDataTests(AisWithAutoEmailConfirmWebAppl
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
     }
 
-    private static object NewRequest(string measurementPointId, string productId, int number) => new CreateMeasuringPointDataRequest
+    private static CreateMeasuringPointDataRequest NewRequest(string measurementPointId, string productId, int number) => new CreateMeasuringPointDataRequest
     {
         MeasurementPointId = measurementPointId,
         Number = number,

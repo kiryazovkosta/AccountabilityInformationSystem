@@ -16,7 +16,7 @@ public static class EnumExtensions
         DescriptionAttribute? descriptionAttribute = fieldInfo.GetCustomAttributes(typeof(System.ComponentModel.DescriptionAttribute), false)
             .FirstOrDefault() as System.ComponentModel.DescriptionAttribute;
 
-        if (descriptionAttribute is null && Attribute.IsDefined(fieldInfo!, typeof(System.ComponentModel.DescriptionAttribute)))
+        if (descriptionAttribute is null && Attribute.IsDefined(fieldInfo, typeof(System.ComponentModel.DescriptionAttribute)))
         {
             throw new InvalidOperationException($"Enum value '{value}' is missing a Description attribute.");
         }

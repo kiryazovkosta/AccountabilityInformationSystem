@@ -46,11 +46,6 @@ internal sealed class RegisterUserRequestValidator : AbstractValidator<RegisterU
             .Matches(EntitiesConstants.PersonNamePattern)
             .WithMessage(PersonNameMessage("Last name"));
 
-        RuleFor(x => x.Image)
-            .MaximumLength(EntitiesConstants.ImageMaxLength)
-            .WithMessage($"Image must not exceed {EntitiesConstants.ImageMaxLength} characters.")
-            .MustBeHttpsUrl("Image");
-
         RuleFor(x => x.Password)
             .NotEmpty()
             .WithMessage("Password is required.")

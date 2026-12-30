@@ -29,6 +29,7 @@ builder
 
 WebApplication app = builder.Build();
 app.UseBusinessClockForWarranties();
+app.LogRuntimeVersion();
 app.WarnAboutUnsafeConnectionString(DatabasesConstants.ApplicationDatabase);
 
 // Rate limits (AIS-004) partition by client IP, so take it from the App Service front end first.

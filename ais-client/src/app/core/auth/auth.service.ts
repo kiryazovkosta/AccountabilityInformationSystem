@@ -126,7 +126,7 @@ export class AuthService {
         return this.httpClient.post<Verify2faResponse>(
             `${environment.apiBaseUrl}${Endpoints.verify2fa}`,
             { setupToken, code },
-            { context: anonymousRequest() }
+            { context: inlineErrors(anonymousRequest()) }
         );
     }
 

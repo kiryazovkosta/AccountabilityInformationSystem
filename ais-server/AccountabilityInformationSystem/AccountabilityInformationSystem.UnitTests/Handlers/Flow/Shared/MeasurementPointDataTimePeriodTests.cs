@@ -15,7 +15,7 @@ public sealed class MeasurementPointDataTimePeriodTests
     public void SetTimePeriod_FiltersByTheGivenDates(string? begin, string? end, string expected)
     {
         IQueryable<MeasurementPointData> rows = new[] { 1, 2, 3 }
-            .Select(day => new MeasurementPointData { Number = day, EndTime = new DateTime(2026, 5, day) })
+            .Select(day => new MeasurementPointData { Number = day, EndTime = new DateTime(2026, 5, day, 0, 0, 0, DateTimeKind.Utc) })
             .AsQueryable();
 
         IEnumerable<long> found = rows.SetTimePeriod(Date(begin), Date(end)).Select(r => (long)r.Number);

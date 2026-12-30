@@ -4,6 +4,7 @@ import { form, FormField, schema, FormRoot, required, FieldTree, validate } from
 import { FormError } from "../../shared/form-error/form-error";
 import { AuthService } from '../../core/auth/auth.service';
 import { HttpErrorService } from '../../core/http/http-error.service';
+import { ToastService } from '../../shared/toast/toast-service';
 import { PASSWORD_HINT, passwordPolicy } from '../../shared/validation/password';
 
 export interface ChangePasswordRequest {
@@ -47,6 +48,7 @@ export const changePasswordSchema = schema<ChangePasswordRequest>(
 })
 export class ChangePassword {
   readonly #authService = inject(AuthService);
+  readonly #toaster = inject(ToastService);
   protected readonly httpErrorService = inject(HttpErrorService);
   protected readonly passwordHint = PASSWORD_HINT;
   protected readonly changePasswordRequest = signal<ChangePasswordRequest>(initialState);
@@ -60,6 +62,7 @@ export class ChangePassword {
           try {
             await firstValueFrom(this.#authService.changePassword(this.changePasswordForm().value()));
             this.resetForm();
+            this.#toaster.show('Your password was changed. Your other devices were signed out.', 'success');
           } catch {
             // interceptor handles error display
           }

@@ -5,7 +5,10 @@
 		<Nullable>enable</Nullable>
 		<AnalysisLevel>latest</AnalysisLevel>
 		<AnalysisMode>AllEnabledByDefault</AnalysisMode>
-		<TreatWarningAsErrors>true</TreatWarningAsErrors>
+		<!-- AIS-097: was misspelled, so warnings piled up unnoticed. A new advisory of low or moderate severity must
+		     not stop a deployment; it stays a warning. High and critical ones fail the build (AIS-023). -->
+		<TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+		<WarningsNotAsErrors>$(WarningsNotAsErrors);NU1900;NU1901;NU1902</WarningsNotAsErrors>
 		<EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
 		<LangVersion>latest</LangVersion>
 		<!-- AIS-023: check direct and transitive packages against the NuGet advisory feed on every restore,
@@ -13,6 +16,13 @@
 		<NuGetAudit>true</NuGetAudit>
 		<NuGetAuditMode>all</NuGetAuditMode>
 		<WarningsAsErrors>$(WarningsAsErrors);NU1903;NU1904</WarningsAsErrors>
+	</PropertyGroup>
+
+	<!-- AIS-100: packages.lock.json pins every package, also the transitive ones, with its content hash. CI restores in
+	     locked mode. After changing a version run dotnet restore with the force-evaluate option and commit the lock files.
+	     Not for the AppHost: its Aspire packages differ per operating system, and it is never deployed. -->
+	<PropertyGroup Condition="!$(MSBuildProjectName.EndsWith('AppHost'))">
+		<RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
 	</PropertyGroup>
 
 	<ItemGroup Condition="'$(MSBuildProjectExtension)' != '.dcproj'">
