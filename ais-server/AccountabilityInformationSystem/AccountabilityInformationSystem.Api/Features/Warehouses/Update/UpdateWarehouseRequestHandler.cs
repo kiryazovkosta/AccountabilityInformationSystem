@@ -36,6 +36,13 @@ public sealed class UpdateWarehouseRequestHandler(
             return Result.Failure(new Error("Id", "Warehouse with specific id does not exist!"), ResultFailureType.NotFound);
         }
 
+        // AIS-090: only one of the dates may be sent, so compare it with the saved other one.
+        if ((request.ActiveFrom is not null || request.ActiveTo is not null)
+            && (request.ActiveFrom ?? warehouse.ActiveFrom) >= (request.ActiveTo ?? warehouse.ActiveTo))
+        {
+            return Result.Failure(new Error("activeFrom", "Active from must be earlier than active to."));
+        }
+
         request.Adapt(warehouse);
         await dbContext.SaveChangesAsync(cancellationToken);
         return Result.Success(ResultSuccessType.NoContent);

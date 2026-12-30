@@ -1,5 +1,6 @@
 using AccountabilityInformationSystem.Api.Features.Identity.Auth.Shared;
 using AccountabilityInformationSystem.Api.Shared.Constants;
+using AccountabilityInformationSystem.Api.Shared.Extensions;
 using FluentValidation;
 
 namespace AccountabilityInformationSystem.Api.Features.Identity.Auth.Register;
@@ -44,6 +45,11 @@ internal sealed class RegisterUserRequestValidator : AbstractValidator<RegisterU
             .WithMessage($"Last name must not exceed {EntitiesConstants.LastNameMaxLength} characters.")
             .Matches(EntitiesConstants.PersonNamePattern)
             .WithMessage(PersonNameMessage("Last name"));
+
+        RuleFor(x => x.Image)
+            .MaximumLength(EntitiesConstants.ImageMaxLength)
+            .WithMessage($"Image must not exceed {EntitiesConstants.ImageMaxLength} characters.")
+            .MustBeHttpsUrl("Image");
 
         RuleFor(x => x.Password)
             .NotEmpty()

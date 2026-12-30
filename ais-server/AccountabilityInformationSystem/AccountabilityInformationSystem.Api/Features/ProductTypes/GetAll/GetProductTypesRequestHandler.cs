@@ -30,19 +30,20 @@ public sealed class GetProductTypesRequestHandler(
         if (!dataShapingService.Validate<ProductTypeResponse>(request.Fields))
         {
             return Result<PaginationResponse<ExpandoObject>>.Failure(
-                new Error("sort", $"Invalid fields parameter. {request.Fields}"));
+                new Error("fields", $"Invalid fields parameter. {request.Fields}"));
         }
 
         request.Search = request.Search?.Trim().ToLower();
+        string? pattern = LikePattern.Containing(request.Search);
 
         SortMapping[] sortMappings = sortMappingProvider.GetMappings<ProductTypeResponse, ProductType>();
 
         IQueryable<ProductTypeResponse> productTypeQuery = dbContext
             .ProductTypes
             .Where(pt =>
-                request.Search == null ||
-                EF.Functions.Like(pt.Name, $"%{request.Search}%") ||
-                EF.Functions.Like(pt.FullName, $"%{request.Search}%")
+                pattern == null ||
+                EF.Functions.Like(pt.Name, pattern, LikePattern.Escape) ||
+                EF.Functions.Like(pt.FullName, pattern, LikePattern.Escape)
             )
             .ApplySort(request.Sort, sortMappings)
             .AsNoTracking()

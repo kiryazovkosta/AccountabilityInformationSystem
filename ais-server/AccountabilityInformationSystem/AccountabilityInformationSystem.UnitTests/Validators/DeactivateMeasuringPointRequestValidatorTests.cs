@@ -1,16 +1,17 @@
 using AccountabilityInformationSystem.Api.Features.Flow.MeasurementPoints.Deactivate;
+using AccountabilityInformationSystem.UnitTests.Fakes;
 using FluentValidation.Results;
 
 namespace AccountabilityInformationSystem.UnitTests.Validators;
 
 public sealed class DeactivateMeasuringPointRequestValidatorTests
 {
-    private readonly DeactivateMeasuringPointRequestValidator _validator = new();
+    private readonly DeactivateMeasuringPointRequestValidator _validator = new(new FakeBusinessClock());
 
     [Fact]
     public async Task Validate_ShouldSuccess_WhenActiveToIsToday()
     {
-        DeactivateMeasuringPointRequest request = new() { ActiveTo = DateOnly.FromDateTime(DateTime.Today) };
+        DeactivateMeasuringPointRequest request = new() { ActiveTo = FakeBusinessClock.Date };
 
         ValidationResult result = await _validator.ValidateAsync(request, CancellationToken.None);
 
@@ -21,7 +22,7 @@ public sealed class DeactivateMeasuringPointRequestValidatorTests
     [Fact]
     public async Task Validate_ShouldSuccess_WhenActiveToIsInTheFuture()
     {
-        DeactivateMeasuringPointRequest request = new() { ActiveTo = DateOnly.FromDateTime(DateTime.Today.AddDays(10)) };
+        DeactivateMeasuringPointRequest request = new() { ActiveTo = FakeBusinessClock.Date.AddDays(10) };
 
         ValidationResult result = await _validator.ValidateAsync(request, CancellationToken.None);
 
@@ -32,7 +33,7 @@ public sealed class DeactivateMeasuringPointRequestValidatorTests
     [Fact]
     public async Task Validate_ShouldFail_WhenActiveToIsInThePast()
     {
-        DeactivateMeasuringPointRequest request = new() { ActiveTo = DateOnly.FromDateTime(DateTime.Today.AddDays(-1)) };
+        DeactivateMeasuringPointRequest request = new() { ActiveTo = FakeBusinessClock.Date.AddDays(-1) };
 
         ValidationResult result = await _validator.ValidateAsync(request, CancellationToken.None);
 

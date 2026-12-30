@@ -1,13 +1,14 @@
+using AccountabilityInformationSystem.Api.Shared.Services.Clocking;
 using FluentValidation;
 
 namespace AccountabilityInformationSystem.Api.Features.Flow.MeasurementPoints.Deactivate;
 
 internal sealed class DeactivateMeasuringPointRequestValidator : AbstractValidator<DeactivateMeasuringPointRequest>
 {
-    public DeactivateMeasuringPointRequestValidator()
+    public DeactivateMeasuringPointRequestValidator(IBusinessClock clock)
     {
         RuleFor(x => x.ActiveTo)
-            .GreaterThanOrEqualTo(DateOnly.FromDateTime(DateTime.Today))
+            .Must(date => date >= clock.Today)
             .WithMessage("Active to date must be today or in the future.");
     }
 }

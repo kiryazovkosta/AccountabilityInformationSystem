@@ -1,11 +1,12 @@
 using AccountabilityInformationSystem.Api.Shared.Constants;
+using AccountabilityInformationSystem.Api.Shared.Services.Clocking;
 using FluentValidation;
 
 namespace AccountabilityInformationSystem.Api.Features.Warehouses.Create;
 
 internal sealed class CreateWarehouseRequestValidator : AbstractValidator<CreateWarehouseRequest>
 {
-    public CreateWarehouseRequestValidator()
+    public CreateWarehouseRequestValidator(IBusinessClock clock)
     {
         RuleFor(x => x.Name)
             .NotEmpty()
@@ -36,7 +37,7 @@ internal sealed class CreateWarehouseRequestValidator : AbstractValidator<Create
             .WithMessage("ActiveFrom must be earlier than ActiveTo.");
 
         RuleFor(x => x.ActiveTo)
-            .Must(date => date > DateOnly.FromDateTime(DateTime.Today))
+            .Must(date => date > clock.Today)
             .WithMessage("ActiveTo must be a future date.");
     }
 }

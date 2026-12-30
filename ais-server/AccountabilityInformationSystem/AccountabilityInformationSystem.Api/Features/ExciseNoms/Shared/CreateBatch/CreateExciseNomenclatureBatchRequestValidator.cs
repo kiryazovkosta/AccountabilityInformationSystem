@@ -23,6 +23,8 @@ public sealed class CreateExciseNomenclatureBatchRequestValidator<TCreateRequest
 
         // Do not spend time on the entries of a batch that is refused anyway.
         RuleForEach(x => x.Entries)
+            .NotNull()
+            .WithMessage("An entry cannot be null.")
             .SetValidator(entryValidator)
             .When(x => x.Entries is { Count: <= CreateExciseNomenclatureBatchLimits.MaxEntries });
     }

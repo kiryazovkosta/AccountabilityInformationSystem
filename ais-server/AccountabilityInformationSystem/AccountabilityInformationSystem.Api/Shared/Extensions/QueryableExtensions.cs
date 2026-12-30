@@ -5,21 +5,16 @@ namespace AccountabilityInformationSystem.Api.Shared.Extensions;
 
 internal static class QueryableExtensions
 {
+    private const string UniqueField = "Id";
+
     public static IQueryable<T> ApplySort<T>(
         this IQueryable<T> query,
         string? sort,
         SortMapping[] mappings,
         string defaultOrderBy = "Id")
     {
-        if (string.IsNullOrWhiteSpace(sort))
-        {
-            return query.OrderBy(defaultOrderBy);
-        }
-
-        string[] sortFields = sort.Split(',')
-            .Select(s => s.Trim())
-            .Where(s => !string.IsNullOrWhiteSpace(s))
-            .ToArray();
+        string[] sortFields = (sort ?? string.Empty)
+            .Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
 
         List<string> orderByParts = new();
         foreach (string field in sortFields)
@@ -38,8 +33,19 @@ internal static class QueryableExtensions
             orderByParts.Add($"{mapping.PropertyName} {direction}");
         }
 
-        string orderBy = string.Join(", ", orderByParts);
-        return query.OrderBy(orderBy);
+        // AIS-085: a sort value without any field, such as ",", means the default order.
+        if (orderByParts.Count == 0)
+        {
+            orderByParts.Add(defaultOrderBy);
+        }
+
+        // AIS-087: rows with the same value need a fixed order, or they repeat or go missing between pages.
+        if (!orderByParts.Any(part => part.Split(' ')[0] == UniqueField))
+        {
+            orderByParts.Add(UniqueField);
+        }
+
+        return query.OrderBy(string.Join(", ", orderByParts));
     }
 
     private static (string SortField, bool IsDescending) ParseSortField(string field)

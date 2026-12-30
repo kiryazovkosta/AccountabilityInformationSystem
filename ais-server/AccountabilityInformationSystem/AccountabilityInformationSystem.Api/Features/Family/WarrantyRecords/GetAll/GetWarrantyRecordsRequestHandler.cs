@@ -45,14 +45,15 @@ public sealed class GetWarrantyRecordsRequestHandler(
         }
 
         request.Search = request.Search?.Trim().ToLower();
+        string? pattern = LikePattern.Containing(request.Search);
         SortMapping[] sortMappings = sortMappingProvider.GetMappings<WarrantyRecordListResponse, WarrantyRecord>();
 
         IQueryable<WarrantyRecordListResponse> warrantyRecordsQuery = context.WarrantyRecords
             .OwnedBy(user.Id)
             .Where(wr =>
-                request.Search == null ||
-                EF.Functions.Like(wr.WarrantyBrand.Name, $"%{request.Search}%") ||
-                EF.Functions.Like(wr.Model, $"%{request.Search}%"))
+                pattern == null ||
+                EF.Functions.Like(wr.WarrantyBrand.Name, pattern, LikePattern.Escape) ||
+                EF.Functions.Like(wr.Model, pattern, LikePattern.Escape))
             .ApplySort(request.Sort, sortMappings)
             .AsNoTracking()
             .ProjectToType<WarrantyRecordListResponse>();

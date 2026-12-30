@@ -1,11 +1,12 @@
 using AccountabilityInformationSystem.Api.Shared.Constants;
+using AccountabilityInformationSystem.Api.Shared.Services.Clocking;
 using FluentValidation;
 
 namespace AccountabilityInformationSystem.Api.Features.Flow.Ikunks.Update;
 
 internal sealed class UpdateIkunkRequestValidator : AbstractValidator<UpdateIkunkRequest>
 {
-    public UpdateIkunkRequestValidator()
+    public UpdateIkunkRequestValidator(IBusinessClock clock)
     {
         When(req => req.Name is not null, () =>
         {
@@ -24,7 +25,7 @@ internal sealed class UpdateIkunkRequestValidator : AbstractValidator<UpdateIkun
                 .WithMessage("'Full Name' must not be empty.");
 
             RuleFor(x => x.FullName)
-                .MaximumLength(EntitiesConstants.NameMaxLength)
+                .MaximumLength(EntitiesConstants.FullNameMaxLength)
                 .WithMessage($"'Full Name' must not exceed {EntitiesConstants.FullNameMaxLength} characters.");
         });
 
@@ -54,7 +55,7 @@ internal sealed class UpdateIkunkRequestValidator : AbstractValidator<UpdateIkun
         When(req => req.ActiveTo.HasValue, () =>
         {
             RuleFor(req => req.ActiveTo)
-                .Must(date => date > DateOnly.FromDateTime(DateTime.Today))
+                .Must(date => date > clock.Today)
                 .WithMessage("'Active To' must be a future date.");
         });
 

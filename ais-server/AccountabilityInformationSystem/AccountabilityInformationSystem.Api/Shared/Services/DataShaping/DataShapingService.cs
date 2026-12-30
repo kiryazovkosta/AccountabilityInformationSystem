@@ -60,6 +60,12 @@ public sealed class DataShapingService
                 .ToArray();
         }
 
+        if (linksFactory is not null)
+        {
+            // AIS-092: otherwise the answer has the empty Links of the entity next to the real ones.
+            propertyInfos = propertyInfos.Where(pi => pi.Name != nameof(ILinksResponse.Links)).ToArray();
+        }
+
         List<ExpandoObject> shapedData = [];
         foreach (T entity in entities)
         {

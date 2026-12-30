@@ -18,7 +18,7 @@ internal static class WarrantyRecordMappings
         [
             new SortMapping(nameof(WarrantyRecordListResponse.Model), nameof(WarrantyRecord.Model)),
             new SortMapping(nameof(WarrantyRecordListResponse.PurchaseDate), nameof(WarrantyRecord.PurchaseDate)),
-            new SortMapping(nameof(WarrantyRecordListResponse.WarrantyBrandName), nameof(WarrantyRecord.WarrantyBrand.Name)),
+            new SortMapping(nameof(WarrantyRecordListResponse.WarrantyBrandName), $"{nameof(WarrantyRecord.WarrantyBrand)}.{nameof(WarrantyBrand.Name)}"),
             new SortMapping(nameof(WarrantyRecordListResponse.ReceiptExists), nameof(WarrantyRecord.Receipt)),
             new SortMapping(nameof(WarrantyRecordListResponse.FrontImageExists), nameof(WarrantyRecord.FrontImage)),
             new SortMapping(nameof(WarrantyRecordListResponse.BackImageExists), nameof(WarrantyRecord.BackImage)),

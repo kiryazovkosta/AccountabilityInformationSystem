@@ -1,5 +1,6 @@
 using AccountabilityInformationSystem.Api.Features.Flow.MeasurementPoints.Update;
 using AccountabilityInformationSystem.Api.Features.Warehouses.Update;
+using AccountabilityInformationSystem.UnitTests.Fakes;
 
 namespace AccountabilityInformationSystem.UnitTests.Validators;
 
@@ -14,7 +15,7 @@ public sealed class UpdateRequiredTextTests
     {
         UpdateWarehouseRequest request = new() { Name = empty, FullName = empty, ExciseNumber = empty };
 
-        IEnumerable<string> failed = new UpdateWarehouseRequestValidator().Validate(request).Errors.Select(e => e.PropertyName).Distinct();
+        IEnumerable<string> failed = new UpdateWarehouseRequestValidator(new FakeBusinessClock()).Validate(request).Errors.Select(e => e.PropertyName).Distinct();
 
         Assert.Equal(["ExciseNumber", "FullName", "Name"], failed.Order(StringComparer.Ordinal));
     }
@@ -25,7 +26,7 @@ public sealed class UpdateRequiredTextTests
     {
         UpdateMeasurementPointRequest request = new() { Name = empty, FullName = empty, ControlPoint = empty, IkunkId = empty };
 
-        IEnumerable<string> failed = new UpdateMeasurementPointRequestValidator().Validate(request).Errors.Select(e => e.PropertyName).Distinct();
+        IEnumerable<string> failed = new UpdateMeasurementPointRequestValidator(new FakeBusinessClock()).Validate(request).Errors.Select(e => e.PropertyName).Distinct();
 
         Assert.Equal(["ControlPoint", "FullName", "IkunkId", "Name"], failed.Order(StringComparer.Ordinal));
     }
@@ -33,7 +34,7 @@ public sealed class UpdateRequiredTextTests
     [Fact]
     public void MissingValues_AreAccepted()
     {
-        Assert.True(new UpdateWarehouseRequestValidator().Validate(new UpdateWarehouseRequest { OrderPosition = 2 }).IsValid);
-        Assert.True(new UpdateMeasurementPointRequestValidator().Validate(new UpdateMeasurementPointRequest { OrderPosition = 2 }).IsValid);
+        Assert.True(new UpdateWarehouseRequestValidator(new FakeBusinessClock()).Validate(new UpdateWarehouseRequest { OrderPosition = 2 }).IsValid);
+        Assert.True(new UpdateMeasurementPointRequestValidator(new FakeBusinessClock()).Validate(new UpdateMeasurementPointRequest { OrderPosition = 2 }).IsValid);
     }
 }

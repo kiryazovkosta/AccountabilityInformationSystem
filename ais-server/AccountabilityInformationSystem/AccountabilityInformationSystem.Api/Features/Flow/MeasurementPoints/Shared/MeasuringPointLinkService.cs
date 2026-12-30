@@ -39,7 +39,7 @@ public sealed class MeasuringPointLinkService(LinkService linkService)
                 q = parameters.Search,
                 sort = parameters.Sort,
                 ikunkid = parameters.IkunkId,
-                direction = parameters.FlowDirection,
+                flowDirection = parameters.FlowDirection,
                 transport = parameters.Transport
             }),
             linkService.Create(CreateMeasuringPoint, "create", HttpMethods.Post),
@@ -55,7 +55,7 @@ public sealed class MeasuringPointLinkService(LinkService linkService)
                 q = parameters.Search,
                 sort = parameters.Sort,
                 ikunkid = parameters.IkunkId,
-                direction = parameters.FlowDirection,
+                flowDirection = parameters.FlowDirection,
                 transport = parameters.Transport
             }));
         }
@@ -70,7 +70,7 @@ public sealed class MeasuringPointLinkService(LinkService linkService)
                 q = parameters.Search,
                 sort = parameters.Sort,
                 ikunkid = parameters.IkunkId,
-                direction = parameters.FlowDirection,
+                flowDirection = parameters.FlowDirection,
                 transport = parameters.Transport
             }));
         }
@@ -93,7 +93,7 @@ public sealed class MeasuringPointLinkService(LinkService linkService)
                 q = parameters.Search,
                 sort = parameters.Sort,
                 ikunkid = parameters.IkunkId,
-                direction = parameters.FlowDirection,
+                flowDirection = parameters.FlowDirection,
                 transport = parameters.Transport
             }),
             linkService.Create(CreateMeasuringPoint, "create", HttpMethods.Post),
@@ -109,7 +109,7 @@ public sealed class MeasuringPointLinkService(LinkService linkService)
                 q = parameters.Search,
                 sort = parameters.Sort,
                 ikunkid = parameters.IkunkId,
-                direction = parameters.FlowDirection,
+                flowDirection = parameters.FlowDirection,
                 transport = parameters.Transport
             }));
         }
@@ -124,7 +124,7 @@ public sealed class MeasuringPointLinkService(LinkService linkService)
                 q = parameters.Search,
                 sort = parameters.Sort,
                 ikunkid = parameters.IkunkId,
-                direction = parameters.FlowDirection,
+                flowDirection = parameters.FlowDirection,
                 transport = parameters.Transport
             }));
         }
