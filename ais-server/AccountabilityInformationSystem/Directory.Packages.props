@@ -23,7 +23,7 @@
     <PackageVersion Include="QRCoder" Version="1.10.0" />
     <PackageVersion Include="Scalar.AspNetCore" Version="2.21.0" />
     <PackageVersion Include="System.Linq.Dynamic.Core" Version="1.8.2" />
-    <PackageVersion Include="WolverineFx" Version="6.68.4" />
+    <PackageVersion Include="WolverineFx" Version="6.68.5" />
     <PackageVersion Include="WolverineFx.RuntimeCompilation" Version="6.68.4" />
     <!-- Data -->
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16" />

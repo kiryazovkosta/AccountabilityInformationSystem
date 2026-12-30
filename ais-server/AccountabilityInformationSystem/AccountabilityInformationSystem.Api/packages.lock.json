@@ -223,9 +223,9 @@
       },
       "WolverineFx": {
         "type": "Direct",
-        "requested": "[6.68.4, )",
-        "resolved": "6.68.4",
-        "contentHash": "CljrWizTlTQjWuXPlpo06/LTbaa4dCEAtDsWdvSswMpk8TAlyUMFs09CEmGEMMZvTiq6t/p7RfZ1Cx/6D7OfiA==",
+        "requested": "[6.68.5, )",
+        "resolved": "6.68.5",
+        "contentHash": "2K+KYLK3VGBlwWC/EE5yqJCKu2KXLl+/mtUP74CZs2iY2QZEceSwmAvNboSa0OY4jmJyHY/JakwCpZzkM8HLfQ==",
         "dependencies": {
           "Cronos": "0.11.0",
           "JasperFx": "2.102.0",
