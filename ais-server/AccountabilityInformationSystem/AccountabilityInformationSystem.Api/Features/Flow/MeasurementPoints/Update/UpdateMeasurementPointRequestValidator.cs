@@ -8,10 +8,21 @@ internal sealed class UpdateMeasurementPointRequestValidator
 {
     public UpdateMeasurementPointRequestValidator()
     {
+        // Null means "leave as it is"; empty text would erase a required value (AIS-080).
+        RuleFor(x => x.Name)
+            .NotEmpty()
+            .When(x => x.Name is not null)
+            .WithMessage("'Name' must not be empty.");
+
         RuleFor(x => x.Name)
             .MaximumLength(EntitiesConstants.NameMaxLength)
             .When(x => !string.IsNullOrWhiteSpace(x.Name))
             .WithMessage($"'Name' must not exceed {EntitiesConstants.NameMaxLength} characters.");
+
+        RuleFor(x => x.FullName)
+            .NotEmpty()
+            .When(x => x.FullName is not null)
+            .WithMessage("'Full Name' must not be empty.");
 
         RuleFor(x => x.FullName)
             .MaximumLength(EntitiesConstants.FullNameMaxLength)
@@ -22,6 +33,11 @@ internal sealed class UpdateMeasurementPointRequestValidator
             .MaximumLength(EntitiesConstants.DescriptionMaxLength)
             .When(x => !string.IsNullOrWhiteSpace(x.Description))
             .WithMessage($"'Description' must not exceed {EntitiesConstants.DescriptionMaxLength} characters.");
+
+        RuleFor(x => x.ControlPoint)
+            .NotEmpty()
+            .When(x => x.ControlPoint is not null)
+            .WithMessage("'Control Point' must not be empty.");
 
         RuleFor(x => x.ControlPoint)
             .Matches(EntitiesConstants.ControlPointPattern)
@@ -50,6 +66,11 @@ internal sealed class UpdateMeasurementPointRequestValidator
         RuleFor(x => x.ActiveTo)
             .Must(date => !date.HasValue || date > DateOnly.FromDateTime(DateTime.Today))
             .WithMessage("'Active To' must be a future date.");
+
+        RuleFor(x => x.IkunkId)
+            .NotEmpty()
+            .When(x => x.IkunkId is not null)
+            .WithMessage("'IkunkId' must not be empty.");
 
         RuleFor(x => x.IkunkId)
             .MaximumLength(EntitiesConstants.IdMaxLength)

@@ -10,12 +10,18 @@ internal sealed class UpdateWarehouseRequestValidator : AbstractValidator<Update
         When(req => req.Name is not null, () =>
         {
             RuleFor(req => req.Name)
+                .NotEmpty()
+                .WithMessage("Name must not be empty.");
+            RuleFor(req => req.Name)
                 .MaximumLength(EntitiesConstants.NameMaxLength)
                 .WithMessage($"Name must not exceed {EntitiesConstants.NameMaxLength} characters.");
         });
 
         When(req => req.FullName is not null, () =>
         {
+            RuleFor(req => req.FullName)
+                .NotEmpty()
+                .WithMessage("FullName must not be empty.");
             RuleFor(req => req.FullName)
                 .MaximumLength(EntitiesConstants.FullNameMaxLength)
                 .WithMessage($"FullName must not exceed {EntitiesConstants.FullNameMaxLength} characters.");
