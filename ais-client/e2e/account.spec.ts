@@ -78,3 +78,31 @@ test('two-factor authentication is set up at the first sign-in and then asked fo
   await signIn(page, username, { code: authenticatorCode(key, 1) });
   await expect(page).toHaveURL(/\/home$/);
 });
+
+test('on a phone the menu is a drawer that closes after a choice, on Escape and on a tap outside', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'The drawer is only for small screens.');
+  const problems = watchForErrors(page);
+  await page.goto('/home');
+  const button = page.getByRole('button', { name: 'Menu', exact: true });
+  const drawer = page.locator('#main-menu');
+
+  await button.click();
+  await expect(button).toHaveAttribute('aria-expanded', 'true');
+  await expect(drawer.getByRole('link', { name: 'Login' })).toBeVisible();
+  await drawer.getByRole('link', { name: 'Register' }).click();
+  await expect(page).toHaveURL(/\/auth\/register$/);
+  await expect(drawer).toBeHidden();
+
+  await button.click();
+  await page.keyboard.press('Escape');
+  await expect(drawer).toBeHidden();
+  await expect(button).toBeFocused();
+
+  await button.click();
+  await page.mouse.click(10, 300);
+  await expect(drawer).toBeHidden();
+
+  // Nothing on the page is wider than the phone.
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  expect(problems).toEqual([]);
+});

@@ -59,10 +59,15 @@ export async function signIn(
 }
 
 export async function openMenu(page: Page, menu: string, item: string): Promise<void> {
-  const hamburger = page.getByRole('button', { name: 'Toggle navigation' });
-  if (await hamburger.isVisible()) await hamburger.click();
-  await page.locator('header a').getByText(menu, { exact: true }).click();
-  await page.locator('.show-submenu').getByText(item, { exact: true }).click();
+  const hamburger = page.getByRole('button', { name: 'Menu', exact: true });
+  if (await hamburger.isVisible()) {
+    // On a phone the menu is a drawer and its groups are always open.
+    await hamburger.click();
+    await page.locator('#main-menu .submenu').getByText(item, { exact: true }).click();
+  } else {
+    await page.locator('header').getByRole('button', { name: menu, exact: true }).click();
+    await page.locator('.show-submenu').getByText(item, { exact: true }).click();
+  }
 }
 
 /** The code an authenticator app shows (RFC 6238). Each code works once, so ask for the next one with `steps`. */

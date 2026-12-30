@@ -7,16 +7,22 @@ header {
   padding: 20px 40px;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
   font-family: 'Inter', sans-serif;
-  position: relative;
+  position: sticky;
+  top: 0;
+  z-index: 50;
 }
 
 /* Logo */
+.logo-link {
+  display: flex;
+  flex-shrink: 0;
+  margin-right: 40px;
+}
+
 header img {
-    width: 229px;
-    height: 45px;
-    border-bottom-left-radius: 5px;
-    margin-right: 40px;
-    flex-shrink: 0;
+  width: 229px;
+  height: 45px;
+  border-bottom-left-radius: 5px;
 }
 
 /* Navigation */
@@ -30,6 +36,7 @@ nav {
 nav ul {
   list-style: none;
   display: flex;
+  align-items: center;
   margin: 0;
   padding: 0;
 }
@@ -43,20 +50,37 @@ nav ul {
   margin-left: auto;
 }
 
-nav a {
+/* Links and the buttons that open a submenu look the same. */
+nav a,
+.submenu-toggle {
   color: #2C2C2C;
   text-decoration: none;
   font-size: 16px;
   font-weight: 600;
-  padding-bottom: 4px;
+  padding: 0 0 4px;
+  border: none;
   border-bottom: 2px solid transparent;
   transition: all 0.3s ease;
-  margin-bottom: 8px;
+  display: inline-block;
+  margin: 4px 0 0;
+  background: none;
+  font-family: inherit;
+  cursor: pointer;
 }
 
-nav a:hover {
-  color: #ee1431;
-  border-bottom: 2px solid #ee1431;
+@media (hover: hover) {
+  nav a:hover,
+  .submenu-toggle:hover {
+    color: #ee1431;
+    border-bottom: 2px solid #ee1431;
+  }
+}
+
+nav a:focus-visible,
+nav button:focus-visible,
+.hamburger:focus-visible {
+  outline: 2px solid #ee1431;
+  outline-offset: 2px;
 }
 
 /* Active link */
@@ -76,9 +100,8 @@ nav a.active {
   transition: background-color 0.3s ease;
 }
 
-.user-nav .login-btn:hover {
-  background-color: #990f26;
-  border-bottom: none !important;
+.user-nav .register-link {
+  margin-bottom: 0;
 }
 
 .user-nav .profile-btn {
@@ -91,27 +114,59 @@ nav a.active {
   transition: background-color 0.3s ease;
 }
 
-.user-nav .profile-btn:hover {
-  background-color: #e9ecef;
-  border-bottom: none !important;
+@media (hover: hover) {
+  .user-nav .login-btn:hover {
+    background-color: #990f26;
+    border-bottom: none !important;
+  }
+
+  .user-nav .profile-btn:hover {
+    background-color: #e9ecef;
+    border-bottom: none !important;
+  }
 }
 
-/* Hamburger menu styles */
+/* Hamburger menu button: three bars that turn into an X while the menu is open */
 .hamburger {
   display: none;
   flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  width: 44px;
+  height: 44px;
   background: none;
   border: none;
+  border-radius: 6px;
   cursor: pointer;
-  padding: 10px;
+  padding: 0;
+  position: relative;
+  z-index: 3;
+  flex-shrink: 0;
 }
 
 .hamburger span {
-  width: 25px;
+  width: 24px;
   height: 3px;
+  border-radius: 2px;
   background: #2C2C2C;
-  margin: 3px 0;
-  transition: 0.3s;
+  margin: 2.5px 0;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.hamburger.open span:nth-child(1) {
+  transform: translateY(8px) rotate(45deg);
+}
+
+.hamburger.open span:nth-child(2) {
+  opacity: 0;
+}
+
+.hamburger.open span:nth-child(3) {
+  transform: translateY(-8px) rotate(-45deg);
+}
+
+.menu-backdrop {
+  display: none;
 }
 
 /* Submenu styles */
@@ -140,12 +195,27 @@ nav a.active {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 12px;
 }
 
 .panel-title {
   font-size: 14px;
   font-weight: 600;
   color: #2C2C2C;
+}
+
+.user-header .panel-title {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.user-email {
+  font-size: 13px;
+  font-weight: 400;
+  color: #6c757d;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .close-btn {
@@ -162,15 +232,14 @@ nav a.active {
   justify-content: center;
   border-radius: 2px;
   transition: color 0.2s ease;
+  flex-shrink: 0;
 }
 
-.close-btn:hover {
-  color: #ee1431;
-  background-color: #f0e0d6;
-}
-
-.panel-body {
-  padding: 0;
+@media (hover: hover) {
+  .close-btn:hover {
+    color: #ee1431;
+    background-color: #f0e0d6;
+  }
 }
 
 .submenu {
@@ -179,6 +248,7 @@ nav a.active {
   list-style: none;
   display: flex;
   flex-direction: column;
+  align-items: stretch;
 }
 
 .submenu li {
@@ -190,6 +260,7 @@ nav a.active {
 .submenu .logout-btn {
   padding: 12px 16px;
   display: block;
+  margin-bottom: 0;
   border-bottom: 1px solid #f0e0d6;
   font-size: 14px;
   white-space: nowrap;
@@ -211,99 +282,170 @@ nav a.active {
   border-top: none;
   color: inherit;
   font: inherit;
+  font-size: 14px;
+  font-weight: 600;
   cursor: pointer;
 }
 
-.submenu a:hover,
-.submenu .logout-btn:hover {
-  background-color: #f0e0d6;
-  color: #2C2C2C !important;
-  border-bottom-color: #f0e0d6;
+@media (hover: hover) {
+  .submenu a:hover,
+  .submenu .logout-btn:hover {
+    background-color: #f0e0d6;
+    color: #2C2C2C !important;
+    border-bottom-color: #f0e0d6;
+  }
 }
 
 .has-submenu.show-submenu .submenu-panel {
   display: block;
 }
 
-/* Mobile styles */
-@media (max-width: 700px) {
+/* Phones and small tablets: the menu is a drawer that slides in from the right. */
+@media (max-width: 900px) {
+  header {
+    padding: 12px 16px;
+  }
+
+  .logo-link {
+    margin-right: 16px;
+  }
+
+  /* The logo keeps its own proportions and leaves room for the menu button on a 320px screen. */
+  header img {
+    width: auto;
+    height: 40px;
+    max-width: calc(100vw - 92px);
+    object-fit: contain;
+    object-position: left center;
+  }
+
   .hamburger {
     display: flex;
   }
 
+  .menu-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    background: rgba(44, 44, 44, 0.45);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.2s ease, visibility 0.2s;
+  }
+
+  .menu-backdrop.active {
+    opacity: 1;
+    visibility: visible;
+  }
+
   .nav-menu {
-    display: none;
-    position: absolute;
-    top: 100%;
-    left: 0;
-    width: 100%;
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 2;
+    width: min(85vw, 360px);
+    height: 100dvh;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: stretch;
     background: #FFF7F4;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-    z-index: 10;
+    box-shadow: -4px 0 16px rgba(0, 0, 0, 0.15);
+    /* Room at the top for the X (the menu button stays above the drawer). */
+    padding: 68px 0 calc(24px + env(safe-area-inset-bottom));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    transform: translateX(100%);
+    visibility: hidden;
+    transition: transform 0.2s ease, visibility 0.2s;
   }
 
   .nav-menu.active {
-    display: block;
+    transform: translateX(0);
+    visibility: visible;
   }
 
   .nav-menu ul {
     flex-direction: column;
+    align-items: stretch;
     gap: 0;
     width: 100%;
   }
 
-  .main-nav {
-    gap: 0;
-  }
-
+  /* The account part comes first. */
   .user-nav {
-    gap: 0;
+    order: -1;
     margin-left: 0;
-    margin-top: 10px;
-    padding-top: 10px;
-    border-top: 1px solid #f0e0d6;
+    border-bottom: 1px solid #f0e0d6;
   }
 
   .nav-menu li {
     width: 100%;
   }
 
-  .nav-menu a {
-    display: block;
-    padding: 15px 20px;
+  .nav-menu a,
+  .nav-menu .logout-btn {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 12px 20px;
+    font-size: 16px;
     border-bottom: 1px solid #f0e0d6;
   }
 
-  /* Mobile user nav styles */
+  /* The active page: a tinted row with a bar on the left, instead of the desktop underline. */
+  .nav-menu a.active {
+    color: #990f26;
+    background: #fbe7ea;
+    border-bottom: 1px solid #f0e0d6;
+    box-shadow: inset 4px 0 0 #990f26;
+  }
+
+  /* Signed out: a full-width Login button with Register under it. */
+  .user-nav li:has(.login-btn) {
+    order: -1;
+    padding: 0 20px 12px;
+  }
+
   .user-nav .login-btn {
-    background-color: transparent;
-    color: #ee1431 !important;
-    border-radius: 0;
-    padding: 15px 20px;
+    justify-content: center;
+    border-radius: 6px;
+    padding: 12px 20px;
+    font-size: 16px;
   }
 
-  .user-nav .login-btn:hover {
-    background-color: #f0e0d6;
-    color: #990f26 !important;
+  .user-nav .register-link {
+    justify-content: center;
+    border-bottom: none;
+    color: #990f26;
   }
 
-  .user-nav .profile-btn {
-    background-color: transparent;
-    color: #2C2C2C !important;
-    border-radius: 0;
-    padding: 15px 20px;
+  .user-nav .login-btn.active {
+    background-color: #990f26;
+    color: white !important;
+    box-shadow: none;
   }
 
-  .user-nav .profile-btn:hover {
-    background-color: #f0e0d6;
+  .user-nav .register-link.active {
+    background: transparent;
+    box-shadow: none;
+    text-decoration: underline;
   }
 
-  /* Mobile submenu styles */
+  /* Groups are always open in the drawer: the toggle is hidden and the panel title is the group's label. */
+  .submenu-toggle {
+    display: none !important;
+  }
+
   .has-submenu {
     position: static;
   }
-  
-  .nav-menu.active .submenu-panel {
+
+  .nav-menu .submenu-panel {
+    display: block;
     position: static;
     box-shadow: none;
     background: transparent;
@@ -313,39 +455,60 @@ nav a.active {
     overflow: visible;
   }
 
-  .nav-menu .submenu-panel {
-    display: none;
+  .nav-menu .panel-header {
+    background: transparent;
+    padding: 20px 20px 6px;
+    border-bottom: 1px solid #f0e0d6;
   }
 
-  .nav-menu.active .has-submenu.show-submenu .submenu-panel {
-    display: block;
+  .nav-menu .panel-title {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #8a7a72;
   }
 
-  /* Mobile panel header */
-  .nav-menu.active .panel-header {
-    background: #f0e0d6;
-    padding: 10px 20px;
-    border-bottom: 1px solid #e0d0c6;
+  .nav-menu .user-header {
+    padding: 0 20px 14px;
   }
 
-  .nav-menu.active .panel-title {
-    font-size: 14px;
+  .nav-menu .user-header .panel-title {
+    text-transform: none;
+    letter-spacing: normal;
+  }
+
+  .nav-menu .user-name {
+    font-size: 16px;
     color: #2C2C2C;
   }
 
-  .nav-menu.active .close-btn {
-    display: none; /* Hide close button in mobile since menu itself can be closed */
-  }
-
-  /* Mobile panel body */
-  .nav-menu.active .panel-body {
-    background: transparent;
-  }
-
-  .submenu li a,
-  .submenu li .logout-btn {
-    padding-left: 40px;
+  .nav-menu .user-email {
     font-size: 14px;
+  }
+
+  .nav-menu .close-btn {
+    display: none;
+  }
+
+  .nav-menu .submenu a,
+  .nav-menu .submenu .logout-btn {
+    white-space: normal;
+  }
+
+  .nav-menu .main-nav .submenu li:last-child a {
     border-bottom: 1px solid #f0e0d6;
+  }
+
+  .nav-menu .logout-btn {
+    color: #990f26;
+  }
+}
+
+@media (max-width: 900px) and (prefers-reduced-motion: reduce) {
+  .nav-menu,
+  .menu-backdrop,
+  .hamburger span {
+    transition: none;
   }
 }
