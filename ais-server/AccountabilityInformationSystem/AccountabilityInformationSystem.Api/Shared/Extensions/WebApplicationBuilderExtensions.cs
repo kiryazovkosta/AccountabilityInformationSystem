@@ -116,6 +116,7 @@ public static class WebApplicationBuilderExtensions
             options.Cookie.IsEssential = true;
             options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
             options.Cookie.SameSite = SameSiteMode.None;
+            options.Cookie.Extensions.Add(PartitionedCookie.Attribute);
             options.Cookie.Path = "/";
             options.HeaderName = "X-XSRF-TOKEN";
         });
