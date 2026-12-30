@@ -36,6 +36,9 @@ namespace AccountabilityInformationSystem.Api.Infrastructure.Migrations.Identity
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<bool>("Remember")
+                        .HasColumnType("bit");
+
                     b.Property<DateTime?>("RotatedAt")
                         .HasColumnType("datetime2");
 

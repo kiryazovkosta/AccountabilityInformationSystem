@@ -54,6 +54,7 @@ app.UseMiddleware<CsrfOriginValidationMiddleware>();
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseMiddleware<UserWriteLimitMiddleware>();
 app.UseAntiforgery();
 app.MapControllers();
 await app.RunAsync();

@@ -19,7 +19,7 @@ public sealed class VerifyTwoFactorRequestHandlerTests
     {
         // Arrange
         FakeUserManager userManager = new();
-        VerifyTwoFactorRequestHandler handler = new(userManager, _dataProtectionProvider);
+        VerifyTwoFactorRequestHandler handler = new(userManager, _dataProtectionProvider, SecurityLogs.None);
         string tokenFromAnotherProvider = new EphemeralDataProtectionProvider()
             .CreateProtector("TwoFactorSetupToken")
             .ToTimeLimitedDataProtector()
@@ -42,7 +42,7 @@ public sealed class VerifyTwoFactorRequestHandlerTests
         {
             FindByIdAsyncFunc = _ => Task.FromResult<IdentityUser?>(null)
         };
-        VerifyTwoFactorRequestHandler handler = new(userManager, _dataProtectionProvider);
+        VerifyTwoFactorRequestHandler handler = new(userManager, _dataProtectionProvider, SecurityLogs.None);
 
         // Act
         Result<VerifyTwoFactorResponse> result = await handler.Handle(
@@ -66,7 +66,7 @@ public sealed class VerifyTwoFactorRequestHandlerTests
         };
         userManager.StoredTokens[Active] = "OLDKEY";
         userManager.StoredTokens[Pending] = "NEWKEY";
-        VerifyTwoFactorRequestHandler handler = new(userManager, _dataProtectionProvider);
+        VerifyTwoFactorRequestHandler handler = new(userManager, _dataProtectionProvider, SecurityLogs.None);
 
         // Act
         Result<VerifyTwoFactorResponse> result = await handler.Handle(
@@ -91,7 +91,7 @@ public sealed class VerifyTwoFactorRequestHandlerTests
             GenerateNewTwoFactorRecoveryCodesAsyncFunc = (_, _) => Task.FromResult<IEnumerable<string>?>([])
         };
         userManager.StoredTokens[Pending] = "NEWKEY";
-        VerifyTwoFactorRequestHandler handler = new(userManager, _dataProtectionProvider);
+        VerifyTwoFactorRequestHandler handler = new(userManager, _dataProtectionProvider, SecurityLogs.None);
 
         // Act
         Result<VerifyTwoFactorResponse> result = await handler.Handle(
@@ -116,7 +116,7 @@ public sealed class VerifyTwoFactorRequestHandlerTests
             GenerateNewTwoFactorRecoveryCodesAsyncFunc = (_, _) => Task.FromResult<IEnumerable<string>?>(recoveryCodes)
         };
         userManager.StoredTokens[Pending] = "NEWKEY";
-        VerifyTwoFactorRequestHandler handler = new(userManager, _dataProtectionProvider);
+        VerifyTwoFactorRequestHandler handler = new(userManager, _dataProtectionProvider, SecurityLogs.None);
 
         // Act
         Result<VerifyTwoFactorResponse> result = await handler.Handle(

@@ -6,6 +6,8 @@ using AccountabilityInformationSystem.Api.Features.Identity.Auth.ChangePassword;
 using AccountabilityInformationSystem.Api.Features.Identity.Auth.Login;
 using AccountabilityInformationSystem.Api.Features.Identity.Auth.Register;
 using AccountabilityInformationSystem.Api.Features.Identity.Auth.ResetPassword;
+using AccountabilityInformationSystem.Api.Features.Identity.Auth.Shared;
+using AccountabilityInformationSystem.Api.Shared.Services.Tokenizing;
 using AccountabilityInformationSystem.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -36,6 +38,93 @@ public sealed class SessionRevocationTests(AisWithAutoEmailConfirmWebApplication
         Assert.Equal(HttpStatusCode.NoContent, change.StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await RefreshAsync(stolen)).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await RefreshAsync(current)).StatusCode);
+    }
+
+    // AIS-066: the access token stops together with its session, not when it expires.
+    [Fact]
+    public async Task ChangePassword_ShouldStopTheAccessTokenOfOtherSessionsAtOnce()
+    {
+        string username = await RegisterAsync();
+        Session current = await LoginAsync(username, Password);
+        Session stolen = await LoginAsync(username, Password);
+        Assert.Equal(HttpStatusCode.OK, await GetMeAsync(stolen.AccessToken));
+
+        (await ChangePasswordAsync(current, Password, NewPassword)).EnsureSuccessStatusCode();
+
+        Assert.Equal(HttpStatusCode.Unauthorized, await GetMeAsync(stolen.AccessToken));
+        Assert.Equal(HttpStatusCode.OK, await GetMeAsync(current.AccessToken));
+    }
+
+    [Fact]
+    public async Task Logout_ShouldStopOnlyItsOwnAccessTokenAtOnce()
+    {
+        string username = await RegisterAsync();
+        Session left = await LoginAsync(username, Password);
+        Session other = await LoginAsync(username, Password);
+        Assert.Equal(HttpStatusCode.OK, await GetMeAsync(left.AccessToken));
+
+        using HttpRequestMessage logout = new(HttpMethod.Post, Routes.Auth.Logout);
+        logout.Headers.Add("Cookie", $"refreshToken={Uri.EscapeDataString(left.RefreshToken)}");
+        HttpResponseMessage response = await NewClient().SendAsync(logout, TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, await GetMeAsync(left.AccessToken));
+        Assert.Equal(HttpStatusCode.OK, await GetMeAsync(other.AccessToken));
+    }
+
+    [Fact]
+    public async Task ResetPassword_ShouldStopEveryAccessTokenAtOnce()
+    {
+        string username = await RegisterAsync();
+        Session session = await LoginAsync(username, Password);
+        Assert.Equal(HttpStatusCode.OK, await GetMeAsync(session.AccessToken));
+        (string userId, string code) = await CreateResetCodeAsync(username);
+
+        HttpResponseMessage reset = await NewClient().PostAsJsonAsync(
+            Routes.Auth.ResetPassword,
+            new ResetPasswordRequest { UserId = userId, Code = code, NewPassword = NewPassword, ConfirmPassword = NewPassword },
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.NoContent, reset.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, await GetMeAsync(session.AccessToken));
+    }
+
+    [Fact]
+    public async Task ARefreshedAccessToken_BelongsToTheSameSession()
+    {
+        string username = await RegisterAsync();
+        Session session = await LoginAsync(username, Password);
+
+        HttpResponseMessage refreshed = await RefreshAsync(session);
+
+        Assert.Equal(HttpStatusCode.OK, await GetMeAsync(refreshed.GetCookieValue("accessToken")));
+    }
+
+    [Fact]
+    public async Task ACorrectlySignedToken_ForASessionOfSomeoneElse_IsRefused()
+    {
+        string username = await RegisterAsync();
+        Session session = await LoginAsync(username, Password);
+        using IServiceScope scope = factory.Services.CreateScope();
+        UserManager<IdentityUser> users = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>();
+        string otherId = (await users.FindByNameAsync(await RegisterAsync()))!.Id;
+        string sessionId = new Microsoft.IdentityModel.JsonWebTokens.JsonWebToken(session.AccessToken).GetClaim("sid").Value;
+        TokenProvider tokens = scope.ServiceProvider.GetRequiredService<TokenProvider>();
+
+        string wrongUser = tokens.Create(new AccessTokenRequest(otherId, "other", ["Admin"], sessionId)).AccessToken;
+        string noSession = tokens.Create(new AccessTokenRequest(otherId, "other", ["Admin"], string.Empty)).AccessToken;
+
+        Assert.Equal(HttpStatusCode.Unauthorized, await GetMeAsync(wrongUser));
+        Assert.Equal(HttpStatusCode.Unauthorized, await GetMeAsync(noSession));
+    }
+
+    private HttpClient NewClient() => factory.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
+
+    private async Task<HttpStatusCode> GetMeAsync(string accessToken)
+    {
+        using HttpRequestMessage request = new(HttpMethod.Get, "/api/identity/users/me");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        return (await NewClient().SendAsync(request, TestContext.Current.CancellationToken)).StatusCode;
     }
 
     [Fact]

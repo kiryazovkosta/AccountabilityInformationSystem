@@ -45,7 +45,8 @@ public static class AuthRateLimiting
                 FixedWindowPerClient(context, options.CredentialPermitLimit, options.CredentialWindowSeconds));
             limiter.AddPolicy(EmailPolicy, context =>
                 FixedWindowPerClient(context, options.EmailPermitLimit, options.EmailWindowSeconds));
-            limiter.OnRejected = WriteRejectionAsync;
+            limiter.OnRejected = (context, cancellationToken) =>
+                WriteRejectionAsync(context.HttpContext.Response, context.Lease, cancellationToken);
         });
 
         return builder;
@@ -81,10 +82,9 @@ public static class AuthRateLimiting
                 AutoReplenishment = true
             });
 
-    private static async ValueTask WriteRejectionAsync(OnRejectedContext context, CancellationToken cancellationToken)
+    internal static async ValueTask WriteRejectionAsync(HttpResponse response, RateLimitLease lease, CancellationToken cancellationToken)
     {
-        HttpResponse response = context.HttpContext.Response;
-        if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out TimeSpan retryAfter))
+        if (lease.TryGetMetadata(MetadataName.RetryAfter, out TimeSpan retryAfter))
         {
             response.Headers.RetryAfter = ((int)Math.Ceiling(retryAfter.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
         }

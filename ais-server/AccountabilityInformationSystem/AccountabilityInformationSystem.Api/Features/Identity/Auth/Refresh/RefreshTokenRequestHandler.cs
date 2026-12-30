@@ -3,6 +3,7 @@ using AccountabilityInformationSystem.Api.Domain.Entities.Identity;
 using AccountabilityInformationSystem.Api.Features.Identity.Auth.Shared;
 using AccountabilityInformationSystem.Api.Infrastructure.Data;
 using AccountabilityInformationSystem.Api.Settings;
+using AccountabilityInformationSystem.Api.Shared.Services.SecurityLogging;
 using AccountabilityInformationSystem.Api.Shared.Services.Tokenizing;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
@@ -11,13 +12,14 @@ using Microsoft.Extensions.Options;
 
 namespace AccountabilityInformationSystem.Api.Features.Identity.Auth.Refresh;
 
-public partial class RefreshTokenRequestHandler(
+public sealed class RefreshTokenRequestHandler(
     UserManager<IdentityUser> userManager,
     ApplicationIdentityDbContext identityDbContext,
     TokenProvider tokenProvider,
     IOptions<JwtAuthOptions> options,
     TimeProvider timeProvider,
-    ILogger<RefreshTokenRequestHandler> logger)
+    AccessSessions accessSessions,
+    SecurityLog securityLog)
 {
     private readonly JwtAuthOptions _jwtAuthOptions = options.Value;
 
@@ -57,9 +59,10 @@ public partial class RefreshTokenRequestHandler(
         AccessTokenRequest accessTokenRequest = new(
             storedToken.User.Id,
             storedToken.User.UserName ?? string.Empty,
-            roles);
+            roles,
+            storedToken.Id);
 
-        AccessTokenResponse response = tokenProvider.Create(accessTokenRequest);
+        AccessTokenResponse response = tokenProvider.Create(accessTokenRequest) with { Remember = storedToken.Remember };
 
         // AIS-072: only one of several requests with the same token rotates it. Without the condition on the token the
         // last one would win in the database while the browser may keep the cookies of another one.
@@ -108,7 +111,8 @@ public partial class RefreshTokenRequestHandler(
         await identityDbContext.RefreshTokens
             .Where(rt => rt.Id == session.Id)
             .ExecuteDeleteAsync(cancellationToken);
-        LogRefreshTokenReuse(logger, session.UserId);
+        accessSessions.Forget(session.UserId);
+        securityLog.RefreshTokenReused(session.UserId);
         return Invalid();
     }
 
@@ -116,7 +120,4 @@ public partial class RefreshTokenRequestHandler(
         Result<AccessTokenResponse>.Failure(
             new Error(ErrorCodes.Unauthorized, "Token expired or invalid."),
             ResultFailureType.Unauthorized);
-
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Rotated refresh token reused for user {UserId}; session revoked.")]
-    private static partial void LogRefreshTokenReuse(ILogger logger, string userId);
 }

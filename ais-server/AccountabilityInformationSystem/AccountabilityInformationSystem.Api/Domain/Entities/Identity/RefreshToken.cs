@@ -18,5 +18,9 @@ public sealed class RefreshToken : IEntity
 
     /// <summary>When <see cref="PreviousToken"/> was replaced.</summary>
     public DateTime? RotatedAt { get; set; }
+
+    /// <summary>AIS-075: "Remember me" at sign-in. Without it the cookies end when the browser is closed.</summary>
+    public bool Remember { get; set; }
+
     public IdentityUser User { get; set; }
 }

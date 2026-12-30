@@ -127,7 +127,7 @@ public sealed class AccountLockoutTests
         IdentityUser user = NewUser(twoFactor: true);
         using FakeUserManager userManager = PasswordIs("right", user);
         userManager.RedeemTwoFactorRecoveryCodeAsyncFunc = (_, _) => Task.FromResult(IdentityResult.Failed());
-        NewDeviceRequestHandler handler = new(userManager, _dataProtectionProvider);
+        NewDeviceRequestHandler handler = new(userManager, _dataProtectionProvider, SecurityLogs.None);
 
         // Act
         Result<LoginUserResponse> result = await handler.Handle(
@@ -146,7 +146,7 @@ public sealed class AccountLockoutTests
         IdentityUser user = NewUser(twoFactor: true);
         using FakeUserManager userManager = PasswordIs("right", user);
         userManager.RedeemTwoFactorRecoveryCodeAsyncFunc = (_, _) => Task.FromResult(IdentityResult.Failed());
-        NewDeviceRequestHandler handler = new(userManager, _dataProtectionProvider);
+        NewDeviceRequestHandler handler = new(userManager, _dataProtectionProvider, SecurityLogs.None);
         NewDeviceRequest request = new() { Username = user.UserName!, Password = "right", RecoveryCode = "guess" };
         for (int attempt = 0; attempt < 4; attempt++)
         {
@@ -175,7 +175,7 @@ public sealed class AccountLockoutTests
             return Task.FromResult(IdentityResult.Success);
         };
         userManager.Lock(user);
-        NewDeviceRequestHandler handler = new(userManager, _dataProtectionProvider);
+        NewDeviceRequestHandler handler = new(userManager, _dataProtectionProvider, SecurityLogs.None);
 
         // Act
         Result<LoginUserResponse> result = await handler.Handle(
@@ -197,7 +197,7 @@ public sealed class AccountLockoutTests
         userManager.RedeemTwoFactorRecoveryCodeAsyncFunc = (_, _) => Task.FromResult(IdentityResult.Success);
         userManager.SetTwoFactorEnabledAsyncFunc = (_, _) => Task.FromResult(IdentityResult.Success);
         await userManager.RecordFailedAttemptAsync(user);
-        NewDeviceRequestHandler handler = new(userManager, _dataProtectionProvider);
+        NewDeviceRequestHandler handler = new(userManager, _dataProtectionProvider, SecurityLogs.None);
 
         // Act
         Result<LoginUserResponse> result = await handler.Handle(
@@ -219,7 +219,7 @@ public sealed class AccountLockoutTests
             FindByIdAsyncFunc = _ => Task.FromResult<IdentityUser?>(user),
             VerifyTwoFactorTokenAsyncFunc = (_, _, _) => Task.FromResult(false)
         };
-        VerifyTwoFactorRequestHandler handler = new(userManager, _dataProtectionProvider);
+        VerifyTwoFactorRequestHandler handler = new(userManager, _dataProtectionProvider, SecurityLogs.None);
 
         // Act
         Result<VerifyTwoFactorResponse> result = await handler.Handle(
@@ -247,7 +247,7 @@ public sealed class AccountLockoutTests
             }
         };
         userManager.Lock(user);
-        VerifyTwoFactorRequestHandler handler = new(userManager, _dataProtectionProvider);
+        VerifyTwoFactorRequestHandler handler = new(userManager, _dataProtectionProvider, SecurityLogs.None);
 
         // Act
         Result<VerifyTwoFactorResponse> result = await handler.Handle(

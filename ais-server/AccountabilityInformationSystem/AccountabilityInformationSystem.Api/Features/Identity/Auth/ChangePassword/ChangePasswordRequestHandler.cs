@@ -1,7 +1,7 @@
 ﻿using AccountabilityInformationSystem.Api.Domain.Entities.Abstraction;
 using AccountabilityInformationSystem.Api.Domain.Entities.Identity;
 using AccountabilityInformationSystem.Api.Features.Identity.Auth.Shared;
-using AccountabilityInformationSystem.Api.Infrastructure.Data;
+using AccountabilityInformationSystem.Api.Shared.Services.SecurityLogging;
 using AccountabilityInformationSystem.Api.Shared.Services.UserContexting;
 using Microsoft.AspNetCore.Identity;
 
@@ -10,7 +10,8 @@ namespace AccountabilityInformationSystem.Api.Features.Identity.Auth.ChangePassw
 public sealed class ChangePasswordRequestHandler(
     UserContext userContext,
     UserManager<IdentityUser> userManager,
-    ApplicationIdentityDbContext identityDbContext)
+    AccessSessions accessSessions,
+    SecurityLog securityLog)
 {
     public async Task<Result> Handle(ChangePasswordRequest request, CancellationToken cancellationToken)
     {
@@ -45,8 +46,10 @@ public sealed class ChangePasswordRequestHandler(
 
             if (!isValid)
             {
+                securityLog.SecondFactorFailed(identityUser.Id, "wrong authenticator code while changing the password");
                 if (await userManager.RecordFailedAttemptAsync(identityUser) == CredentialCheckResult.LockedOut)
                 {
+                    securityLog.AccountLocked(identityUser.Id);
                     return LockedOut();
                 }
 
@@ -58,11 +61,13 @@ public sealed class ChangePasswordRequestHandler(
         CredentialCheckResult passwordCheck = await userManager.CheckPasswordWithLockoutAsync(identityUser, request.OldPassword);
         if (passwordCheck == CredentialCheckResult.LockedOut)
         {
+            securityLog.AccountLocked(identityUser.Id);
             return LockedOut();
         }
 
         if (passwordCheck == CredentialCheckResult.Failed)
         {
+            securityLog.SignInFailed(identityUser.Id, "wrong current password while changing it");
             IdentityError mismatch = userManager.ErrorDescriber.PasswordMismatch();
             return Result.Failure(new Error(mismatch.Code, mismatch.Description), ResultFailureType.BadRequest);
         }
@@ -81,7 +86,8 @@ public sealed class ChangePasswordRequestHandler(
         await userManager.ResetFailedAttemptsAsync(identityUser);
 
         // AIS-011: other devices are signed out; the device that changed the password stays signed in.
-        await identityDbContext.RevokeRefreshTokensAsync(identityUser.Id, request.CurrentRefreshToken, cancellationToken);
+        await accessSessions.EndAllAsync(identityUser.Id, request.CurrentRefreshToken, cancellationToken);
+        securityLog.PasswordChanged(identityUser.Id);
         return Result.Success(ResultSuccessType.NoContent);
     }
 

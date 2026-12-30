@@ -20,7 +20,7 @@ public sealed class NewDeviceRequestHandlerTests
         {
             FindByNameAsyncFunc = _ => Task.FromResult<IdentityUser?>(null)
         };
-        NewDeviceRequestHandler handler = new(userManager, _dataProtectionProvider);
+        NewDeviceRequestHandler handler = new(userManager, _dataProtectionProvider, SecurityLogs.None);
 
         // Act
         Result<LoginUserResponse> result = await handler.Handle(
@@ -42,7 +42,7 @@ public sealed class NewDeviceRequestHandlerTests
             FindByNameAsyncFunc = _ => Task.FromResult<IdentityUser?>(user),
             CheckPasswordAsyncFunc = (_, _) => Task.FromResult(false)
         };
-        NewDeviceRequestHandler handler = new(userManager, _dataProtectionProvider);
+        NewDeviceRequestHandler handler = new(userManager, _dataProtectionProvider, SecurityLogs.None);
 
         // Act
         Result<LoginUserResponse> result = await handler.Handle(
@@ -64,7 +64,7 @@ public sealed class NewDeviceRequestHandlerTests
             FindByNameAsyncFunc = _ => Task.FromResult<IdentityUser?>(user),
             CheckPasswordAsyncFunc = (_, _) => Task.FromResult(true)
         };
-        NewDeviceRequestHandler handler = new(userManager, _dataProtectionProvider);
+        NewDeviceRequestHandler handler = new(userManager, _dataProtectionProvider, SecurityLogs.None);
 
         // Act
         Result<LoginUserResponse> result = await handler.Handle(
@@ -87,7 +87,7 @@ public sealed class NewDeviceRequestHandlerTests
             CheckPasswordAsyncFunc = (_, _) => Task.FromResult(true),
             RedeemTwoFactorRecoveryCodeAsyncFunc = (_, _) => Task.FromResult(IdentityResult.Failed())
         };
-        NewDeviceRequestHandler handler = new(userManager, _dataProtectionProvider);
+        NewDeviceRequestHandler handler = new(userManager, _dataProtectionProvider, SecurityLogs.None);
 
         // Act
         Result<LoginUserResponse> result = await handler.Handle(
@@ -111,7 +111,7 @@ public sealed class NewDeviceRequestHandlerTests
             RedeemTwoFactorRecoveryCodeAsyncFunc = (_, _) => Task.FromResult(IdentityResult.Success),
             SetTwoFactorEnabledAsyncFunc = (_, _) => Task.FromResult(IdentityResult.Success)
         };
-        NewDeviceRequestHandler handler = new(userManager, _dataProtectionProvider);
+        NewDeviceRequestHandler handler = new(userManager, _dataProtectionProvider, SecurityLogs.None);
 
         // Act
         Result<LoginUserResponse> result = await handler.Handle(
@@ -142,7 +142,7 @@ public sealed class NewDeviceRequestHandlerTests
                 return Task.FromResult(IdentityResult.Success);
             }
         };
-        NewDeviceRequestHandler handler = new(userManager, _dataProtectionProvider);
+        NewDeviceRequestHandler handler = new(userManager, _dataProtectionProvider, SecurityLogs.None);
 
         // Act
         Result<LoginUserResponse> result = await handler.Handle(

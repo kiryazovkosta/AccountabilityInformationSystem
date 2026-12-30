@@ -25,7 +25,7 @@ public sealed class TokenProviderTests
         FakeTimeProvider timeProvider = new(frozenTime);
         TokenProvider sut = new(Options.Create(DefaultOptions), timeProvider);
 
-        AccessTokenResponse response = sut.Create(new AccessTokenRequest("user-1", "testuser", []));
+        AccessTokenResponse response = sut.Create(new AccessTokenRequest("user-1", "testuser", [], "session-1"));
 
         JwtSecurityToken token = new JwtSecurityTokenHandler().ReadJwtToken(response.AccessToken);
         DateTime expectedExpiry = frozenTime.UtcDateTime.AddMinutes(DefaultOptions.ExpirationInMinutes);
@@ -40,7 +40,7 @@ public sealed class TokenProviderTests
         timeProvider.Advance(TimeSpan.FromHours(2));
         TokenProvider sut = new(Options.Create(DefaultOptions), timeProvider);
 
-        AccessTokenResponse response = sut.Create(new AccessTokenRequest("user-2", "testuser2", []));
+        AccessTokenResponse response = sut.Create(new AccessTokenRequest("user-2", "testuser2", [], "session-1"));
 
         JwtSecurityToken token = new JwtSecurityTokenHandler().ReadJwtToken(response.AccessToken);
         DateTime expectedExpiry = frozenTime.UtcDateTime.AddHours(2).AddMinutes(DefaultOptions.ExpirationInMinutes);

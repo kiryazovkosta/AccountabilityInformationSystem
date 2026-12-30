@@ -1,6 +1,7 @@
 ﻿using System.Security.Cryptography;
 using AccountabilityInformationSystem.Api.Domain.Entities.Abstraction;
 using AccountabilityInformationSystem.Api.Features.Identity.Auth.Shared;
+using AccountabilityInformationSystem.Api.Shared.Services.SecurityLogging;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 
@@ -8,7 +9,8 @@ namespace AccountabilityInformationSystem.Api.Features.Identity.Auth.TwoFactor.V
 
 public sealed class VerifyTwoFactorRequestHandler(
     UserManager<IdentityUser> userManager,
-    IDataProtectionProvider dataProtectionProvider)
+    IDataProtectionProvider dataProtectionProvider,
+    SecurityLog securityLog)
 {
     private readonly ITimeLimitedDataProtector _setupProtector =
         dataProtectionProvider.CreateProtector("TwoFactorSetupToken").ToTimeLimitedDataProtector();
@@ -49,8 +51,10 @@ public sealed class VerifyTwoFactorRequestHandler(
 
         if (!isValid)
         {
+            securityLog.SecondFactorFailed(identityUser.Id, "wrong code during authenticator setup");
             if (await userManager.RecordFailedAttemptAsync(identityUser) == CredentialCheckResult.LockedOut)
             {
+                securityLog.AccountLocked(identityUser.Id);
                 return LockedOut();
             }
 
@@ -66,6 +70,7 @@ public sealed class VerifyTwoFactorRequestHandler(
 
         await userManager.ResetFailedAttemptsAsync(identityUser);
         await userManager.SetTwoFactorEnabledAsync(identityUser, true);
+        securityLog.TwoFactorEnabled(identityUser.Id);
         IEnumerable<string>? recoveryCodes =
             await userManager.GenerateNewTwoFactorRecoveryCodesAsync(identityUser, 10);
         if (recoveryCodes is null || !recoveryCodes.Any())

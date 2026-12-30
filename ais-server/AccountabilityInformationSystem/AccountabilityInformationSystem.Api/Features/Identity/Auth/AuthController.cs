@@ -60,7 +60,7 @@ public sealed class AuthController(
     {
         await validator.ValidateAndThrowAsync(request, cancellationToken);
         Result<LoginUserResponse> result = await bus.InvokeAsync<Result<LoginUserResponse>>(request, cancellationToken);
-        return ToWebLoginResult(result);
+        return ToWebLoginResult(result, request.Remember);
     }
 
     [HttpPost("refresh")]
@@ -81,7 +81,7 @@ public sealed class AuthController(
         Result<AccessTokenResponse> result = await bus.InvokeAsync<Result<AccessTokenResponse>>(request, cancellationToken);
         if (result.IsSuccessWith(ResultSuccessType.Ok))
         {
-            SetCookies(result.Value!.AccessToken, result.Value.RefreshToken);
+            SetCookies(result.Value!);
             return NoContent();
         }
 
@@ -137,7 +137,7 @@ public sealed class AuthController(
     {
         await validator.ValidateAndThrowAsync(request, cancellationToken);
         Result<LoginUserResponse> result = await bus.InvokeAsync<Result<LoginUserResponse>>(request, cancellationToken);
-        return ToWebLoginResult(result);
+        return ToWebLoginResult(result, remember: false);
     }
 
     [HttpPost("forgot-password")]
@@ -222,26 +222,30 @@ public sealed class AuthController(
         return result.IsSuccess ? NoContent() : result.ToActionResult();
     }
 
-    private void SetCookies(string accessToken, string refreshToken)
+    private void SetCookies(AccessTokenResponse token)
     {
-        SetTokensInsideCookies(new AccessTokenResponse(accessToken, refreshToken), HttpContext);
+        SetTokensInsideCookies(token, HttpContext);
         SetAntiforgeryToken();
     }
 
     private void SetTokensInsideCookies(AccessTokenResponse token, HttpContext context)
     {
         JwtAuthOptions jwt = context.RequestServices.GetRequiredService<IOptions<JwtAuthOptions>>().Value;
-        SetAccessTokenCookie("accessToken", token.AccessToken, (int)AuthCookieLifetimes.AccessToken(jwt).TotalMinutes, context);
-        SetAccessTokenCookie("refreshToken", token.RefreshToken, (int)AuthCookieLifetimes.RefreshToken(jwt).TotalMinutes, context);
+
+        // AIS-075: without "Remember me" the cookies have no expiry date, so the browser drops them when it is closed.
+        int? accessTokenMinutes = token.Remember ? (int)AuthCookieLifetimes.AccessToken(jwt).TotalMinutes : null;
+        int? refreshTokenMinutes = token.Remember ? (int)AuthCookieLifetimes.RefreshToken(jwt).TotalMinutes : null;
+        SetAccessTokenCookie("accessToken", token.AccessToken, accessTokenMinutes, context);
+        SetAccessTokenCookie("refreshToken", token.RefreshToken, refreshTokenMinutes, context);
     }
 
-    private static void SetAccessTokenCookie(string name, string value, int minutesExpires, HttpContext context)
+    private static void SetAccessTokenCookie(string name, string value, int? minutesExpires, HttpContext context)
     {
         DeleteUnpartitionedCookie(name, context);
         context.Response.Cookies.Append(name, value,
             new CookieOptions
             {
-                Expires = DateTimeOffset.UtcNow.AddMinutes(minutesExpires),
+                Expires = minutesExpires is null ? null : DateTimeOffset.UtcNow.AddMinutes(minutesExpires.Value),
                 HttpOnly = true,
                 IsEssential = true,
                 Secure = true,
@@ -288,11 +292,11 @@ public sealed class AuthController(
         }
     }
 
-    private IActionResult ToWebLoginResult(Result<LoginUserResponse> result)
+    private IActionResult ToWebLoginResult(Result<LoginUserResponse> result, bool remember)
     {
         if (result.IsSuccessWith(ResultSuccessType.Ok) && result.Value?.AccessToken is not null)
         {
-            SetCookies(result.Value.AccessToken, result.Value.RefreshToken!);
+            SetCookies(new AccessTokenResponse(result.Value.AccessToken, result.Value.RefreshToken!, remember));
             return Ok(result.Value with { AccessToken = null, RefreshToken = null });
         }
 

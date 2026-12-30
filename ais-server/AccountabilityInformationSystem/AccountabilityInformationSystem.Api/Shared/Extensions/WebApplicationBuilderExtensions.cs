@@ -3,6 +3,7 @@ using AccountabilityInformationSystem.Api.Domain.Entities;
 using AccountabilityInformationSystem.Api.Domain.Entities.Excise;
 using AccountabilityInformationSystem.Api.Domain.Entities.Family.Warranty;
 using AccountabilityInformationSystem.Api.Domain.Entities.Flow;
+using AccountabilityInformationSystem.Api.Features.Administration.Users.Shared;
 using AccountabilityInformationSystem.Api.Features.ExciseNoms.ApCodes.Create;
 using AccountabilityInformationSystem.Api.Features.ExciseNoms.BrandNames.Create;
 using AccountabilityInformationSystem.Api.Features.ExciseNoms.CnCodes.Create;
@@ -14,6 +15,7 @@ using AccountabilityInformationSystem.Api.Features.Flow.Ikunks.Shared;
 using AccountabilityInformationSystem.Api.Features.Flow.MeasurementPoints.Shared;
 using AccountabilityInformationSystem.Api.Features.Flow.MeasurementPointsData.Shared;
 using AccountabilityInformationSystem.Api.Features.Identity.Auth.Shared;
+using AccountabilityInformationSystem.Api.Features.Identity.Auth.Shared.Emailing;
 using AccountabilityInformationSystem.Api.Features.ProductTypes.Shared;
 using AccountabilityInformationSystem.Api.Features.Warehouses.Shared;
 using AccountabilityInformationSystem.Api.Infrastructure.Data;
@@ -29,6 +31,7 @@ using AccountabilityInformationSystem.Api.Shared.Services.DataShaping;
 using AccountabilityInformationSystem.Api.Shared.Services.FileStoraging;
 using AccountabilityInformationSystem.Api.Shared.Services.Linking;
 using AccountabilityInformationSystem.Api.Shared.Services.Messaging;
+using AccountabilityInformationSystem.Api.Shared.Services.SecurityLogging;
 using AccountabilityInformationSystem.Api.Shared.Services.Seeding;
 using AccountabilityInformationSystem.Api.Shared.Services.Sorting;
 using AccountabilityInformationSystem.Api.Shared.Services.Tokenizing;
@@ -262,6 +265,17 @@ public static class WebApplicationBuilderExtensions
         builder.Services.Configure<FrontendOptions>(builder.Configuration.GetSection(FrontendOptions.SectionName));
         builder.Services.AddTransient<EmailConfirmationService>();
         builder.Services.AddTransient<PasswordResetEmailService>();
+        builder.Services.AddScoped<IEmailJobProcessor, EmailJobProcessor>();
+        builder.Services.AddSingleton<EmailQueue>();
+        builder.Services.AddHostedService<EmailQueueWorker>();
+        builder.Services.AddSingleton<SecurityLog>();
+        builder.Services.AddScoped<AccessSessions>();
+        builder.Services.AddScoped<AccountAdministration>();
+        builder.Services
+            .AddOptions<UserLimitsOptions>()
+            .BindConfiguration(UserLimitsOptions.SectionName)
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
 
         return builder;
     }
@@ -339,7 +353,8 @@ public static class WebApplicationBuilderExtensions
                         }
 
                         return Task.CompletedTask;
-                    }
+                    },
+                    OnTokenValidated = AccessTokenValidation.RequireActiveSessionAsync
                 };
             });
 

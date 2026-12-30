@@ -4,10 +4,12 @@ using AccountabilityInformationSystem.Api.Domain.Entities.Family.Warranty;
 using AccountabilityInformationSystem.Api.Domain.Entities.Identity;
 using AccountabilityInformationSystem.Api.Features.Family.WarrantyRecords.Shared;
 using AccountabilityInformationSystem.Api.Infrastructure.Data;
+using AccountabilityInformationSystem.Api.Settings;
 using AccountabilityInformationSystem.Api.Shared.Services.FileStoraging;
 using AccountabilityInformationSystem.Api.Shared.Services.UserContexting;
 using Mapster;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace AccountabilityInformationSystem.Api.Features.Family.WarrantyRecords.Create;
 
@@ -15,6 +17,7 @@ public sealed partial class CreateWarrantyRecordRequestHandler(
     ApplicationDbContext dbContext,
     UserContext userContext,
     IFileStorage fileStorage,
+    IOptions<UserLimitsOptions> limits,
     ILogger<CreateWarrantyRecordRequestHandler> logger)
 {
     public async Task<Result<WarrantyRecordResponse>> Handle(CreateWarrantyRecordRequest request, CancellationToken cancellationToken)
@@ -34,6 +37,12 @@ public sealed partial class CreateWarrantyRecordRequestHandler(
             return Result<WarrantyRecordResponse>.Failure(
                 new Error("WarrantyBrandId", "Warranty brand not found."),
                 ResultFailureType.NotFound);
+        }
+
+        Error? overLimit = await FindLimitReachedAsync(request, user.Id, cancellationToken);
+        if (overLimit is not null)
+        {
+            return Result<WarrantyRecordResponse>.Failure(overLimit, ResultFailureType.Conflict);
         }
 
         WarrantyRecord record = request.Adapt<WarrantyRecord>();
@@ -57,6 +66,38 @@ public sealed partial class CreateWarrantyRecordRequestHandler(
         }
 
         return Result<WarrantyRecordResponse>.Success(record.Adapt<WarrantyRecordResponse>(), ResultSuccessType.Created);
+    }
+
+    /// <summary>AIS-071: a maximum number of records and megabytes per user.</summary>
+    private async Task<Error?> FindLimitReachedAsync(CreateWarrantyRecordRequest request, string ownerId, CancellationToken cancellationToken)
+    {
+        const long BytesPerMegabyte = 1024 * 1024;
+        var used = await dbContext.WarrantyRecords
+            .OwnedBy(ownerId)
+            .GroupBy(_ => 1)
+            .Select(records => new
+            {
+                Count = records.Count(),
+                Bytes = records.Sum(r =>
+                    (r.Receipt == null ? 0 : r.Receipt.SizeBytes)
+                    + (r.FrontImage == null ? 0 : r.FrontImage.SizeBytes)
+                    + (r.BackImage == null ? 0 : r.BackImage.SizeBytes))
+            })
+            .FirstOrDefaultAsync(cancellationToken);
+        if (used is null)
+        {
+            return null;
+        }
+
+        if (used.Count >= limits.Value.MaxWarrantyRecords)
+        {
+            return new Error("Model", $"You can keep at most {limits.Value.MaxWarrantyRecords} warranty records. Delete old ones first.");
+        }
+
+        long added = (request.Receipt?.Length ?? 0) + (request.FrontImage?.Length ?? 0) + (request.BackImage?.Length ?? 0);
+        return used.Bytes + added > limits.Value.MaxWarrantyFilesMegabytes * BytesPerMegabyte
+            ? new Error("Receipt", $"Your files can take at most {limits.Value.MaxWarrantyFilesMegabytes} MB. Delete old records first.")
+            : null;
     }
 
     private async Task<StorageFile?> UploadAsync(

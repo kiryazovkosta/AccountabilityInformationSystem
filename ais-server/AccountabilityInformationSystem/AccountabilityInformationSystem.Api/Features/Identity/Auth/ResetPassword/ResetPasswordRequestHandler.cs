@@ -1,13 +1,14 @@
 using AccountabilityInformationSystem.Api.Domain.Entities.Abstraction;
 using AccountabilityInformationSystem.Api.Features.Identity.Auth.Shared;
-using AccountabilityInformationSystem.Api.Infrastructure.Data;
+using AccountabilityInformationSystem.Api.Shared.Services.SecurityLogging;
 using Microsoft.AspNetCore.Identity;
 
 namespace AccountabilityInformationSystem.Api.Features.Identity.Auth.ResetPassword;
 
 public sealed class ResetPasswordRequestHandler(
     UserManager<IdentityUser> userManager,
-    ApplicationIdentityDbContext identityDbContext)
+    AccessSessions accessSessions,
+    SecurityLog securityLog)
 {
     public async Task<Result> Handle(ResetPasswordRequest request, CancellationToken cancellationToken)
     {
@@ -34,7 +35,8 @@ public sealed class ResetPasswordRequestHandler(
         }
 
         // AIS-011: a reset is how a stolen account is taken back, so every existing session ends.
-        await identityDbContext.RevokeRefreshTokensAsync(identityUser.Id, keepRawToken: null, cancellationToken);
+        await accessSessions.EndAllAsync(identityUser.Id, keepRawToken: null, cancellationToken);
+        securityLog.PasswordReset(identityUser.Id);
         return Result.Success(ResultSuccessType.NoContent);
     }
 }

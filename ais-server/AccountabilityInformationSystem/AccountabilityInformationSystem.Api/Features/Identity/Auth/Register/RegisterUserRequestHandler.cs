@@ -1,6 +1,6 @@
 using AccountabilityInformationSystem.Api.Domain.Entities.Abstraction;
 using AccountabilityInformationSystem.Api.Domain.Entities.Identity;
-using AccountabilityInformationSystem.Api.Features.Identity.Auth.Shared;
+using AccountabilityInformationSystem.Api.Features.Identity.Auth.Shared.Emailing;
 using AccountabilityInformationSystem.Api.Infrastructure.Data;
 using Mapster;
 using Microsoft.AspNetCore.Identity;
@@ -10,19 +10,18 @@ using Microsoft.EntityFrameworkCore.Storage;
 
 namespace AccountabilityInformationSystem.Api.Features.Identity.Auth.Register;
 
-public sealed partial class RegisterUserRequestHandler(
+public sealed class RegisterUserRequestHandler(
     DbContextOptions<ApplicationDbContext> applicationDbOptions,
     ApplicationIdentityDbContext identityDbContext,
     UserManager<IdentityUser> userManager,
-    EmailConfirmationService emailConfirmationService,
-    ILogger<RegisterUserRequestHandler> logger)
+    EmailQueue emailQueue)
 {
     public async Task<Result> Handle(RegisterUserRequest request, CancellationToken cancellationToken)
     {
         // AIS-020: only database work runs inside the execution strategy, so a transient SQL retry never sends
         // a second email, and the email is sent once the account really exists.
-        (Result Result, IdentityUser? IdentityUser, User? User) registration =
-            await identityDbContext.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        (Result Result, EmailJob? Email) registration =
+            await identityDbContext.Database.CreateExecutionStrategy().ExecuteAsync(async Task<(Result Result, EmailJob? Email)> () =>
         {
             await using IDbContextTransaction transaction = await identityDbContext.Database.BeginTransactionAsync(cancellationToken);
             await using ApplicationDbContext applicationDbContext = await SharedTransaction.CreateApplicationDbContextAsync(
@@ -39,15 +38,28 @@ public sealed partial class RegisterUserRequestHandler(
             {
                 IReadOnlyList<Error> errors = [..identityResult.Errors
                     .Select(e => new Error(e.Code, e.Description))];
-                return (Result.Failure(errors, ResultFailureType.BadRequest), null, null);
+                return (Result.Failure(errors, ResultFailureType.BadRequest), null);
+            }
+
+            // AIS-095: an address belongs to one account. The caller gets the normal answer, so registration cannot be
+            // used to find out who has an account; the owner of the address gets an email. Checked after CreateAsync, so
+            // a bad user name or password gives the same answer for every address. Nothing is committed.
+            string? ownerId = await identityDbContext.Users
+                .Where(u => u.NormalizedEmail == identityUser.NormalizedEmail && u.Id != identityUser.Id)
+                .Select(u => u.Id)
+                .FirstOrDefaultAsync(cancellationToken);
+            if (ownerId is not null)
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                return (Result.Success(ResultSuccessType.Created), new EmailJob.AlreadyRegistered(ownerId));
             }
 
             identityResult = await userManager.AddToRoleAsync(identityUser, Role.Member);
             if (!identityResult.Succeeded)
             {
                 IReadOnlyList<Error> errors = [..identityResult.Errors
-                    .Select(e => new Error(e.Code, e.Description))] ;
-                return (Result.Failure(errors, ResultFailureType.BadRequest), null, null);
+                    .Select(e => new Error(e.Code, e.Description))];
+                return (Result.Failure(errors, ResultFailureType.BadRequest), null);
             }
 
             User user = request.Adapt<User>();
@@ -60,25 +72,16 @@ public sealed partial class RegisterUserRequestHandler(
 
             await transaction.CommitAsync(cancellationToken);
 
-            return (Result.Success(ResultSuccessType.Created), identityUser, user);
+            return (Result.Success(ResultSuccessType.Created), new EmailJob.Confirmation(identityUser.Id));
         });
-
-        if (registration.Result.IsFailure || registration.IdentityUser is null || registration.User is null)
-        {
-            return registration.Result;
-        }
 
         // The account exists now. If the email cannot be sent, the user can ask for a new one from the
         // "Resend confirmation" page, so registration still answers 201.
-        Result emailResult = await emailConfirmationService.SendConfirmationEmailAsync(registration.IdentityUser, registration.User);
-        if (emailResult.IsFailure)
+        if (registration.Email is not null)
         {
-            LogConfirmationEmailFailed(logger, registration.IdentityUser.Id);
+            emailQueue.TryEnqueue(registration.Email);
         }
 
         return registration.Result;
     }
-
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Registered user {UserId}, but the confirmation email could not be sent.")]
-    private static partial void LogConfirmationEmailFailed(ILogger logger, string userId);
 }

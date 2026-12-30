@@ -3,6 +3,7 @@ using AccountabilityInformationSystem.Api.Domain.Entities.Identity;
 using AccountabilityInformationSystem.Api.Features.Identity.Auth.Shared;
 using AccountabilityInformationSystem.Api.Infrastructure.Data;
 using AccountabilityInformationSystem.Api.Settings;
+using AccountabilityInformationSystem.Api.Shared.Services.SecurityLogging;
 using AccountabilityInformationSystem.Api.Shared.Services.Tokenizing;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
@@ -18,7 +19,8 @@ public class LoginUserRequestHandler(
     TokenProvider tokenProvider,
     IOptions<JwtAuthOptions> options,
     IDataProtectionProvider dataProtectionProvider,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    SecurityLog securityLog)
 {
     public const string EmailNotConfirmedMessage =
         "Please confirm your email address before signing in. Check your inbox, or request a new confirmation email.";
@@ -39,10 +41,11 @@ public class LoginUserRequestHandler(
     {
         IdentityUser? identityUser = await userManager.FindByNameAsync(request.Username);
         CredentialCheckResult passwordCheck = identityUser is null
-            ? CredentialCheckResult.Failed
+            ? userManager.CheckPasswordOfUnknownUser(request.Password)
             : await userManager.CheckPasswordWithLockoutAsync(identityUser, request.Password);
         if (passwordCheck == CredentialCheckResult.LockedOut)
         {
+            securityLog.AccountLocked(identityUser!.Id);
             return Result<LoginUserResponse>.Failure(
                 new Error(ErrorCodes.LockedOut, AccountLockoutExtensions.LockedOutMessage),
                 ResultFailureType.Unauthorized);
@@ -50,6 +53,7 @@ public class LoginUserRequestHandler(
 
         if (identityUser is null || passwordCheck != CredentialCheckResult.Succeeded)
         {
+            securityLog.SignInFailed(identityUser?.Id, identityUser is null ? "unknown user name" : "wrong password");
             return Result<LoginUserResponse>.Failure(
                 new Error(ErrorCodes.InvalidCredentials, InvalidCredentialsMessage),
                 ResultFailureType.Unauthorized);
@@ -97,8 +101,12 @@ public class LoginUserRequestHandler(
 
             if (!isValid)
             {
+                securityLog.SecondFactorFailed(
+                    identityUser.Id,
+                    string.IsNullOrWhiteSpace(request.Code) ? "authenticator code missing" : "wrong authenticator code");
                 if (await userManager.RecordFailedAttemptAsync(identityUser) == CredentialCheckResult.LockedOut)
                 {
+                    securityLog.AccountLocked(identityUser.Id);
                     return Result<LoginUserResponse>.Failure(
                         new Error(ErrorCodes.LockedOut, AccountLockoutExtensions.LockedOutMessage),
                         ResultFailureType.Unauthorized);
@@ -113,16 +121,18 @@ public class LoginUserRequestHandler(
         await userManager.ResetFailedAttemptsAsync(identityUser);
 
         IEnumerable<string> roles = await userManager.GetRolesAsync(identityUser);
-        AccessTokenRequest accessTokenRequest = new(identityUser.Id, identityUser.UserName ?? string.Empty, roles);
+        string sessionId = $"rt_{Guid.CreateVersion7()}";
+        AccessTokenRequest accessTokenRequest = new(identityUser.Id, identityUser.UserName ?? string.Empty, roles, sessionId);
         AccessTokenResponse response = tokenProvider.Create(accessTokenRequest);
         DateTime now = timeProvider.GetUtcNow().UtcDateTime;
         RefreshToken refreshToken = new()
         {
-            Id = $"rt_{Guid.CreateVersion7()}",
+            Id = sessionId,
             UserId = identityUser.Id,
             Token = RefreshTokenHasher.Hash(response.RefreshToken),
             SessionStartedAt = now,
-            ExpiresAt = RefreshTokenLifetime.NextExpiry(now, now, _jwtAuthOptions)
+            ExpiresAt = RefreshTokenLifetime.NextExpiry(now, now, _jwtAuthOptions),
+            Remember = request.Remember
         };
 
         await identityDbContext.RefreshTokens.AddAsync(refreshToken, cancellationToken);
@@ -133,6 +143,7 @@ public class LoginUserRequestHandler(
             .Where(rt => rt.UserId == identityUser.Id && rt.ExpiresAt < now)
             .ExecuteDeleteAsync(cancellationToken);
 
+        securityLog.SignedIn(identityUser.Id);
         return Result<LoginUserResponse>.Success(
             new LoginUserResponse(AccessToken: response.AccessToken, RefreshToken: response.RefreshToken));
     }
