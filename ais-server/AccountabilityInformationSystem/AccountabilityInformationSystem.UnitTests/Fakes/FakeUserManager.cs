@@ -49,6 +49,38 @@ public sealed class FakeUserManager()
     public override Task<bool> VerifyTwoFactorTokenAsync(IdentityUser user, string tokenProvider, string token) =>
         Invoke(VerifyTwoFactorTokenAsyncFunc, nameof(VerifyTwoFactorTokenAsync))(user, tokenProvider, token);
 
+    public override Task<bool> VerifyUserTokenAsync(IdentityUser user, string tokenProvider, string purpose, string token)
+    {
+        LastVerifiedPurpose = purpose;
+        return Invoke(VerifyTwoFactorTokenAsyncFunc, nameof(VerifyUserTokenAsync))(user, tokenProvider, token);
+    }
+
+    public string? LastVerifiedPurpose { get; private set; }
+
+    // Tokens are kept in memory, so a handler's writes can be checked.
+    public Dictionary<(string LoginProvider, string Name), string?> StoredTokens { get; } = [];
+    public IdentityResult SetAuthenticationTokenResult { get; set; } = IdentityResult.Success;
+
+    public override Task<IdentityResult> SetAuthenticationTokenAsync(
+        IdentityUser user, string loginProvider, string tokenName, string? tokenValue)
+    {
+        if (SetAuthenticationTokenResult.Succeeded)
+        {
+            StoredTokens[(loginProvider, tokenName)] = tokenValue;
+        }
+
+        return Task.FromResult(SetAuthenticationTokenResult);
+    }
+
+    public override Task<string?> GetAuthenticationTokenAsync(IdentityUser user, string loginProvider, string tokenName) =>
+        Task.FromResult(StoredTokens.GetValueOrDefault((loginProvider, tokenName)));
+
+    public override Task<IdentityResult> RemoveAuthenticationTokenAsync(IdentityUser user, string loginProvider, string tokenName)
+    {
+        StoredTokens.Remove((loginProvider, tokenName));
+        return Task.FromResult(IdentityResult.Success);
+    }
+
     public override Task<IdentityResult> SetTwoFactorEnabledAsync(IdentityUser user, bool enabled) =>
         Invoke(SetTwoFactorEnabledAsyncFunc, nameof(SetTwoFactorEnabledAsync))(user, enabled);
 

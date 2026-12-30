@@ -44,8 +44,8 @@ public sealed class SetupTwoFactorRequestHandler(
                 ResultFailureType.Conflict);
         }
 
-        await userManager.ResetAuthenticatorKeyAsync(identityUser);
-        string? key = await userManager.GetAuthenticatorKeyAsync(identityUser);
+        // AIS-069: the authenticator in use keeps working until a code from the new one is verified.
+        string? key = await userManager.StartAuthenticatorEnrollmentAsync(identityUser);
         if (string.IsNullOrEmpty(key))
         {
             return Result<SetupTwoFactorResponse>.Failure(

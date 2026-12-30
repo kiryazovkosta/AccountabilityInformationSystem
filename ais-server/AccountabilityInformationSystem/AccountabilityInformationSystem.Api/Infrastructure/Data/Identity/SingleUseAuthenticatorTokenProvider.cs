@@ -1,4 +1,5 @@
 using System.Globalization;
+using AccountabilityInformationSystem.Api.Features.Identity.Auth.TwoFactor;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -21,7 +22,9 @@ public sealed class SingleUseAuthenticatorTokenProvider(ApplicationIdentityDbCon
         ArgumentNullException.ThrowIfNull(manager);
         ArgumentNullException.ThrowIfNull(user);
 
-        string? key = await manager.GetAuthenticatorKeyAsync(user);
+        string? key = purpose == AuthenticatorEnrollment.Purpose
+            ? await manager.GetPendingAuthenticatorKeyAsync(user)
+            : await manager.GetAuthenticatorKeyAsync(user);
         if (string.IsNullOrEmpty(key))
         {
             return false;
