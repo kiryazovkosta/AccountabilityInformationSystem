@@ -1,4 +1,10 @@
 <app-header />
+<app-server-status />
+@if (isCheckingSession()) {
+  <main class="app-main-container" role="status">
+    <p>Checking your session…</p>
+  </main>
+}
 <router-outlet />
 <app-footer />
 <app-toaster />

@@ -1,0 +1,10 @@
+<div role="status">
+  @if (session() === 'unavailable') {
+    <p class="status unavailable">
+      The server is not available right now.
+      <button type="button" (click)="retry()">Try again</button>
+    </p>
+  } @else if (isSlow()) {
+    <p class="status">The server is starting. This can take up to a minute.</p>
+  }
+</div>

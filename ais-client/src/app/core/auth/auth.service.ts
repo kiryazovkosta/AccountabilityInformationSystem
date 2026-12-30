@@ -2,9 +2,11 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable, signal, computed } from '@angular/core';
 import { Router } from '@angular/router';
 import { LoginUserRequest } from '../../auth/login/login-user.request';
-import { Observable, of } from 'rxjs';
-import { catchError, finalize, map, shareReplay, switchMap, tap } from 'rxjs/operators';
+import { BehaviorSubject, defer, firstValueFrom, Observable, of, throwError, timer, TimeoutError } from 'rxjs';
+import { catchError, filter, finalize, map, retry, shareReplay, switchMap, tap, timeout } from 'rxjs/operators';
 import { anonymousRequest, inlineErrors, silentRequest } from '../http/http-context';
+import { canRetryAutomatically, isServerNotReady } from '../http/server-not-ready';
+import { ServerStatusService } from '../server-status/server-status.service';
 import { ToastService } from '../../shared/toast/toast-service';
 import { APP_ROUTES } from '../app-routes';
 import { RegisterUserRequest } from '../../auth/register-user/register-user.request';
@@ -40,6 +42,12 @@ export interface Verify2faResponse {
   recoveryCodes: string[];
 }
 
+/** 'unavailable': the server gave no answer, so nobody knows whether the user is signed in. */
+export type SessionState = 'checking' | 'signedIn' | 'signedOut' | 'unavailable';
+
+/** A paused Azure SQL database generally resumes within about a minute. */
+export const SESSION_CHECK_TIMEOUT_MS = 90_000;
+
 export type LoginResult =
   | { success: true }
   | { requiresTwoFactorSetup: true; setupToken: string };
@@ -54,12 +62,23 @@ export class AuthService {
     private readonly httpClient = inject(HttpClient);
     private readonly router = inject(Router);
     private readonly toastService = inject(ToastService);
+    private readonly serverStatus = inject(ServerStatusService);
 
     /** The refresh call currently in flight, shared by every request that hit a 401 at the same time. */
     private refreshInFlight$: Observable<boolean> | null = null;
 
     private _isLoggedIn = signal<boolean>(false);
     private _currentUser = signal<UserResponse | null>(null);
+
+    private readonly _session = signal<SessionState>('checking');
+    private readonly sessionChanges = new BehaviorSubject<SessionState>('checking');
+    /** Changes with every new check, sign-in and sign-out, so a late answer to an older request is ignored. */
+    private sessionVersion = 0;
+    private readonly guardsWaiting = signal(0);
+
+    public readonly session = this._session.asReadonly();
+    /** A protected page is waiting for the session check. */
+    public readonly isPageWaiting = computed(() => this.guardsWaiting() > 0);
 
     public isLoggedIn = this._isLoggedIn.asReadonly();
     public currentUser = this._currentUser.asReadonly();
@@ -134,30 +153,71 @@ export class AuthService {
                 map(() => true),
                 catchError(() => of(false)),
                 // Clear the local session whether or not the server call succeeded.
-                finalize(() => this.clearSession())
+                finalize(() => {
+                    this.sessionVersion++;
+                    this.clearSession();
+                })
             );
     }
 
+    /**
+     * Asks the server who is signed in. Only a clear answer decides that: while the server is starting or the
+     * database wakes up, it tries again, and after SESSION_CHECK_TIMEOUT_MS the session becomes 'unavailable'.
+     */
     checkAuth(): Observable<boolean> {
-        return this.httpClient.get<UserResponse>(`${environment.apiBaseUrl}${Endpoints.checkAuth}`,
-            { observe: 'response' }
-        ).pipe(
-            tap(response => {
-                if (response.ok && response.body) {
-                    this._currentUser.set(response.body);
-                    this._isLoggedIn.set(true);
-                } else {
-                    this._currentUser.set(null);
-                    this._isLoggedIn.set(false);
-                }
-            }),
-            map(response => response.ok),
-            catchError(() => {
-                this._isLoggedIn.set(false);
-                this._currentUser.set(null);
-                return of(false);
-            })
-        );
+        return defer(() => {
+            const check = ++this.sessionVersion;
+            const isCurrent = () => check === this.sessionVersion;
+            const done = this.serverStatus.track();
+            this.setSession('checking');
+
+            return this.httpClient.get<UserResponse>(`${environment.apiBaseUrl}${Endpoints.checkAuth}`,
+                { context: silentRequest() }
+            ).pipe(
+                retry({
+                    delay: (error, attempt) => canRetryAutomatically(error)
+                        ? timer(Math.min(1000 * 2 ** attempt, 10_000))
+                        : throwError(() => error)
+                }),
+                timeout(SESSION_CHECK_TIMEOUT_MS),
+                tap(user => {
+                    if (isCurrent()) {
+                        this._currentUser.set(user);
+                        this._isLoggedIn.set(true);
+                        this.setSession('signedIn');
+                    }
+                }),
+                catchError(error => {
+                    if (isCurrent()) {
+                        this.clearSession(isServerNotReady(error) || error instanceof TimeoutError ? 'unavailable' : 'signedOut');
+                    }
+                    return of(null);
+                }),
+                // A newer check or a sign-out may have replaced this one: report the state as it is now.
+                map(() => this._session() === 'signedIn'),
+                finalize(done)
+            );
+        });
+    }
+
+    /**
+     * For the route guards: waits until it is clear whether somebody is signed in, and shares the check that is
+     * already running. While the server is unavailable it keeps waiting, so "Try again" opens the page.
+     */
+    async ensureSession(): Promise<boolean> {
+        if (this._session() === 'signedIn') return true;
+        if (this._session() !== 'checking') {
+            this.checkAuth().subscribe();
+        }
+        this.guardsWaiting.update(count => count + 1);
+        try {
+            const session = await firstValueFrom(
+                this.sessionChanges.pipe(filter(state => state === 'signedIn' || state === 'signedOut'))
+            );
+            return session === 'signedIn';
+        } finally {
+            this.guardsWaiting.update(count => count - 1);
+        }
     }
 
     forgotPassword(username: string): Observable<void> {
@@ -186,17 +246,22 @@ export class AuthService {
         }
 
         const wasLoggedIn = this._isLoggedIn();
+        const version = this.sessionVersion;
         this.refreshInFlight$ = this.httpClient.post(`${environment.apiBaseUrl}${Endpoints.refresh}`, {},
             // No error toast: a failed refresh is handled below. A visitor who never signed in
             // gets a 401 here on every page load, and must not see "Session expired".
             { observe: 'response', context: silentRequest(anonymousRequest()) }
         ).pipe(
             map(response => response.ok),
-            catchError(() => of(false)),
+            // No answer from the server does not end the session; the caller gets the error.
+            catchError(error => isServerNotReady(error) ? throwError(() => error) : of(false)),
             tap(success => {
                 if (success) {
                     this._isLoggedIn.set(true);
                     return;
+                }
+                if (version !== this.sessionVersion) {
+                    return; // the user signed in or out in the meantime
                 }
                 this.clearSession();
                 if (wasLoggedIn) {
@@ -232,9 +297,15 @@ export class AuthService {
         );
     }
 
-    private clearSession(): void {
+    private clearSession(state: 'signedOut' | 'unavailable' = 'signedOut'): void {
         this._isLoggedIn.set(false);
         this._currentUser.set(null);
+        this.setSession(state);
+    }
+
+    private setSession(state: SessionState): void {
+        this._session.set(state);
+        this.sessionChanges.next(state);
     }
 
     private onSessionExpired(): void {

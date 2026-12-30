@@ -64,7 +64,7 @@
                         </div>
                     </div>
 
-                } @else {
+                } @else if (session() === 'signedOut') {
                     <a routerLink="/auth/login" routerLinkActive="active" class="login-btn" (click)="closeMenu()">Login</a>
                 }
             </li>

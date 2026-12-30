@@ -1,0 +1,21 @@
+.status {
+  margin: 0;
+  padding: 10px 40px;
+  background-color: #f0e0d6;
+  color: #2C2C2C;
+  font-family: 'Inter', sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.unavailable {
+  color: #9b1c2e;
+}
+
+button {
+  margin-left: 8px;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
