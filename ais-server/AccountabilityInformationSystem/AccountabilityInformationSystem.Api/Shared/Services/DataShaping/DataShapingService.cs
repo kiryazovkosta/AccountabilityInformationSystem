@@ -9,7 +9,8 @@ public sealed class DataShapingService
 {
     private static readonly ConcurrentDictionary<Type, PropertyInfo[]> PropertyCache = new();
 
-    public ExpandoObject ShapeData<T>(T entity, string? fields)
+    /// <summary>Returns the requested fields. With <paramref name="links"/> given, they are always included.</summary>
+    public ExpandoObject ShapeData<T>(T entity, string? fields, List<LinkResponse>? links = null)
     {
         fields = AppendId(fields);
 
@@ -34,6 +35,13 @@ public sealed class DataShapingService
         {
             shapedObject[propertyInfo.Name] = propertyInfo.GetValue(entity);
         }
+
+        if (links is not null)
+        {
+            shapedObject.Remove(nameof(ILinksResponse.Links));
+            shapedObject["links"] = links;
+        }
+
         return (ExpandoObject)shapedObject;
     }
 

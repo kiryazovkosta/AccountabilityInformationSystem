@@ -6,6 +6,9 @@ namespace AccountabilityInformationSystem.Api.Shared.Services.Clocking;
 public interface IBusinessClock
 {
     DateOnly Today { get; }
+
+    /// <summary>The business date at a moment given in UTC.</summary>
+    DateOnly DateOf(DateTime utc);
 }
 
 public sealed class BusinessClock(TimeProvider timeProvider, TimeZoneInfo timeZone) : IBusinessClock
@@ -16,6 +19,8 @@ public sealed class BusinessClock(TimeProvider timeProvider, TimeZoneInfo timeZo
     public TimeZoneInfo TimeZone { get; } = timeZone;
 
     public DateOnly Today => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(timeProvider.GetUtcNow(), TimeZone).DateTime);
+
+    public DateOnly DateOf(DateTime utc) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(UtcTime.From(utc), TimeZone));
 
     /// <summary>
     /// Finds <paramref name="timeZoneId"/> (IANA or Windows id) on this machine. Windows without

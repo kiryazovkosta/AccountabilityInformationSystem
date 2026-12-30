@@ -8,4 +8,6 @@ public sealed class FakeBusinessClock : IBusinessClock
     public static readonly DateOnly Date = new(2040, 6, 15);
 
     public DateOnly Today => Date;
+
+    public DateOnly DateOf(DateTime utc) => DateOnly.FromDateTime(utc);
 }

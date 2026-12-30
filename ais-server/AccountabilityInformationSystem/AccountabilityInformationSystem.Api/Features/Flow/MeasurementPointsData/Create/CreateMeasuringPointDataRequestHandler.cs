@@ -3,6 +3,7 @@ using AccountabilityInformationSystem.Api.Domain.Entities.Flow;
 using AccountabilityInformationSystem.Api.Domain.Entities.Identity;
 using AccountabilityInformationSystem.Api.Features.Flow.MeasurementPointsData.Shared;
 using AccountabilityInformationSystem.Api.Infrastructure.Data;
+using AccountabilityInformationSystem.Api.Shared.Services.Clocking;
 using AccountabilityInformationSystem.Api.Shared.Services.UserContexting;
 using Mapster;
 using Microsoft.EntityFrameworkCore;
@@ -12,7 +13,8 @@ namespace AccountabilityInformationSystem.Api.Features.Flow.MeasurementPointsDat
 public sealed class CreateMeasuringPointDataRequestHandler(
     ApplicationDbContext dbContext,
     UserContext userContext,
-    MeasuringPointDataLinkService measuringPointDataLinkService)
+    MeasuringPointDataLinkService measuringPointDataLinkService,
+    IBusinessClock clock)
 {
     public async Task<Result<MeasurementPointDataResponse>> Handle(CreateMeasuringPointDataRequest request, CancellationToken cancellationToken)
     {
@@ -24,10 +26,26 @@ public sealed class CreateMeasuringPointDataRequestHandler(
                 ResultFailureType.Unauthorized);
         }
 
-        if (!await dbContext.MeasurementPoints.AnyAsync(i => i.Id == request.MeasurementPointId, cancellationToken))
+        MeasurementPoint? point = await dbContext.MeasurementPoints
+            .AsNoTracking()
+            .FirstOrDefaultAsync(i => i.Id == request.MeasurementPointId, cancellationToken);
+        if (point is null)
         {
             return Result<MeasurementPointDataResponse>.Failure(
                 new Error("measurementPointId", "MeasurementPoint with specific id does not exists!"));
+        }
+
+        // AIS-076. The end may be midnight after the last active day.
+        if (clock.DateOf(request.BeginTime) < point.ActiveFrom || clock.DateOf(request.EndTime) > point.ActiveTo.AddDays(1))
+        {
+            return Result<MeasurementPointDataResponse>.Failure(
+                new Error("beginTime", $"The measuring point is active only from {point.ActiveFrom:yyyy-MM-dd} to {point.ActiveTo:yyyy-MM-dd}."));
+        }
+
+        if (point.FlowDirection != FlowDirectionType.Both && request.FlowDirectionType != point.FlowDirection)
+        {
+            return Result<MeasurementPointDataResponse>.Failure(
+                new Error("flowDirectionType", $"The measuring point only measures the direction {point.FlowDirection}."));
         }
 
         if (!await dbContext.Products.AnyAsync(i => i.Id == request.ProductId, cancellationToken))

@@ -458,12 +458,12 @@ namespace AccountabilityInformationSystem.Api.Infrastructure.Migrations.Applicat
                         .HasColumnType("decimal(18,3)");
 
                     b.Property<decimal?>("AverageObservableDensity")
-                        .HasPrecision(18, 3)
-                        .HasColumnType("decimal(18,3)");
+                        .HasPrecision(18, 6)
+                        .HasColumnType("decimal(18,6)");
 
                     b.Property<decimal?>("AverageReferenceDensity")
-                        .HasPrecision(18, 3)
-                        .HasColumnType("decimal(18,3)");
+                        .HasPrecision(18, 6)
+                        .HasColumnType("decimal(18,6)");
 
                     b.Property<decimal?>("AverageTemperature")
                         .HasPrecision(18, 3)

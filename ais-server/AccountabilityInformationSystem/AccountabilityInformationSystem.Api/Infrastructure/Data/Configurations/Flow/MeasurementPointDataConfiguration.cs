@@ -70,9 +70,11 @@ public sealed class MeasurementPointDataConfiguration : IEntityTypeConfiguration
             .IsRequired(false);
 
         builder.Property(e => e.AverageObservableDensity)
+            .HasPrecision(18, MeasurementLimits.DensityDecimals)
             .IsRequired(false);
 
         builder.Property(e => e.AverageReferenceDensity)
+            .HasPrecision(18, MeasurementLimits.DensityDecimals)
             .IsRequired(false);
 
         builder.Property(e => e.AverageTemperature)
@@ -82,11 +84,11 @@ public sealed class MeasurementPointDataConfiguration : IEntityTypeConfiguration
             .IsRequired(false);
 
         builder.Property(e => e.BatchNumber)
-            .HasMaxLength(100)
+            .HasMaxLength(MeasurementLimits.TextMaxLength)
             .IsRequired(false);
 
         builder.Property(e => e.ExternalId)
-            .HasMaxLength(100)
+            .HasMaxLength(MeasurementLimits.TextMaxLength)
             .IsRequired(false);
 
         builder.Property(e => e.CreatedBy)
