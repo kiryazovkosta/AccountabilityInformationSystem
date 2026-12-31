@@ -92,6 +92,8 @@ jobs:
               with:
                 name: webapp
                 path: ${{ env.AZURE_WEBAPP_PACKAGE_PATH }}
+                # Only the deploy job of the same run needs it; the default 90 days filled the 500 MB free storage.
+                retention-days: 1
     
     apply-migrations:
         name: "Database: Apply Migrations"

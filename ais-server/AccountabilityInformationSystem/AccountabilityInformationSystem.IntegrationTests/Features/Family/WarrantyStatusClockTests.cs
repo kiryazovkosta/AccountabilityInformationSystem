@@ -25,8 +25,10 @@ public sealed class WarrantyStatusClockTests(AisWithAutoEmailConfirmWebApplicati
         IBusinessClock clock = factory.Services.GetRequiredService<IBusinessClock>();
         DateOnly today = clock.Today;
 
-        WarrantyRecord endsToday = new() { PurchaseDate = today.AddMonths(-1), Duration = 1 };
-        WarrantyRecord endedYesterday = new() { PurchaseDate = today.AddDays(-1).AddMonths(-1), Duration = 1 };
+        // Duration 0 makes EndDate the purchase date itself. With AddMonths(-1) the test failed on
+        // the 31st: Dec 31 minus a month is Nov 30, and Nov 30 plus a month is Dec 30, not Dec 31.
+        WarrantyRecord endsToday = new() { PurchaseDate = today, Duration = 0 };
+        WarrantyRecord endedYesterday = new() { PurchaseDate = today.AddDays(-1), Duration = 0 };
 
         Assert.Equal(today, WarrantyRecord.Today());
         Assert.Equal(WarrantyStatus.Active, endsToday.Status);
