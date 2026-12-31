@@ -11,7 +11,8 @@ test('register, confirm the email, sign in, reload and sign out', async ({ page 
   // The session is only in the cookies; this is what failed on the iPhone (AIS-064).
   await page.reload();
   await openMenu(page, 'Maria Petrova', 'Profile');
-  await expect(page.getByText(`${username}@example.com`)).toBeVisible();
+  // The menu shows the email too, so look for it on the profile page.
+  await expect(page.locator('app-user-profile').getByText(`${username}@example.com`)).toBeVisible();
 
   await openMenu(page, 'Maria Petrova', 'Logout');
   // In the menu, which is closed on a phone.
